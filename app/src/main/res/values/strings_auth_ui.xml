@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Setup / onboarding screen -->
+    <string name="auth_setup_title">Set up Playnite Companion</string>
+    <string name="auth_setup_back">Back</string>
+    <string name="auth_setup_intro_title">Let\'s connect this phone to Playnite on your PC.</string>
+    <string name="auth_setup_intro_body">Playnite Companion shows your Playnite library on this phone over your local Wi-Fi network.</string>
+
+    <string name="auth_setup_step_pc_title">On your PC</string>
+    <string name="auth_setup_step_pc_1">Make sure Playnite is running on your PC.</string>
+    <string name="auth_setup_step_pc_2">Install the MiniServer bridge plugin in Playnite.</string>
+    <string name="auth_setup_step_pc_3">Keep your phone and PC on the same Wi-Fi network.</string>
+
+    <string name="auth_setup_step_find_title">Find your PC</string>
+    <string name="auth_setup_scan">Scan network</string>
+    <string name="auth_setup_scanning">Looking for your PC...</string>
+    <string name="auth_setup_not_found">No PC found automatically. Check Wi-Fi or enter the address below.</string>
+    <string name="auth_setup_server_address">Server address</string>
+    <string name="auth_setup_server_placeholder">http://192.168.1.222:9999</string>
+    <string name="auth_setup_server_error">Enter an address such as http://192.168.1.222:9999</string>
+    <string name="auth_setup_server_selected">Selected server</string>
+
+    <string name="auth_setup_step_pair_title">Pair this phone</string>
+    <string name="auth_setup_pair_explanation">On your PC, open Playnite. The pairing code is shown in the Playnite Companion notification and in Extensions -&gt; MiniServer settings.</string>
+    <string name="auth_setup_pairing_code">Pairing code</string>
+    <string name="auth_setup_pairing_code_placeholder">6-digit code</string>
+    <string name="auth_setup_device_name">Device name (optional)</string>
+    <string name="auth_setup_device_name_placeholder">e.g. My Pixel</string>
+    <string name="auth_setup_pair">Pair &amp; connect</string>
+    <string name="auth_setup_pairing">Pairing...</string>
+    <string name="auth_setup_pair_note">Pairing stores a secure token on this phone. You only need to do this once.</string>
+
+    <!-- Settings screen -->
+    <string name="auth_settings_title">Settings</string>
+    <string name="auth_settings_back">Back</string>
+    <string name="auth_settings_connection">Connection</string>
+    <string name="auth_settings_server">Server</string>
+    <string name="auth_settings_address">Address</string>
+    <string name="auth_settings_pairing">Pairing</string>
+    <string name="auth_settings_paired">Paired</string>
+    <string name="auth_settings_not_paired">Not paired</string>
+    <string name="auth_settings_pc_mac">PC MAC address</string>
+    <string name="auth_settings_mac_unavailable">Not available</string>
+    <string name="auth_settings_mac_note">Wake-on-LAN uses this MAC address to wake your PC. Enable Wake-on-LAN in your PC\'s BIOS and network adapter settings.</string>
+    <string name="auth_settings_test_connection">Test connection</string>
+    <string name="auth_settings_testing">Testing connection...</string>
+    <string name="auth_settings_connected">Connected to %1$s.</string>
+    <string name="auth_settings_your_pc">your PC</string>
+    <string name="auth_settings_change_server">Pair new device / Change server</string>
+    <string name="auth_settings_disconnect">Disconnect</string>
+    <string name="auth_settings_about_title">About</string>
+    <string name="auth_settings_about_version">Playnite Companion 2.0</string>
+    <string name="auth_settings_about_description">A local-network library viewer for your Playnite collection.</string>
+</resources>

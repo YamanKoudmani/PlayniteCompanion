@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="detail2_cd_back">Back</string>
+    <string name="detail2_cd_toggle_favorite">Toggle favorite</string>
+    <string name="detail2_cd_game_cover">%1$s cover</string>
+    <string name="detail2_installed">Installed</string>
+    <string name="detail2_not_installed">Not installed</string>
+    <string name="detail2_unknown">Unknown</string>
+    <string name="detail2_remote_actions">Remote actions</string>
+    <string name="detail2_action_play">Play on PC</string>
+    <string name="detail2_action_install">Install on PC</string>
+    <string name="detail2_remote_actions_help">Playnite must be running on your PC. If your PC is asleep and a MAC address is saved, the app will try Wake-on-LAN first.</string>
+    <string name="detail2_dismiss">Dismiss</string>
+    <string name="detail2_retry">Retry</string>
+    <string name="detail2_loading_details">Loading more details...</string>
+    <string name="detail2_details">Details</string>
+    <string name="detail2_playtime">Playtime</string>
+    <string name="detail2_source">Source</string>
+    <string name="detail2_platform">Platform</string>
+    <string name="detail2_install_directory">Install directory</string>
+    <string name="detail2_release_date">Release date</string>
+    <string name="detail2_developers">Developers</string>
+    <string name="detail2_publishers">Publishers</string>
+    <string name="detail2_critic_score">Critic score</string>
+    <string name="detail2_community_score">Community score</string>
+    <string name="detail2_user_score">User score</string>
+    <string name="detail2_score_value">%1$d/100</string>
+    <string name="detail2_about">About</string>
+    <string name="detail2_genres">Genres</string>
+    <string name="detail2_tags">Tags</string>
+    <string name="detail2_links">Links</string>
+    <string name="detail2_game_id">Game ID: %1$s</string>
+</resources>

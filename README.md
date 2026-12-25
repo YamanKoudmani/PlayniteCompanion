@@ -1,26 +1,31 @@
 # Playnite Companion
 
-An Android app (Kotlin, Jetpack Compose, Material 3) that browses a Playnite game library from a phone on the same local network. The companion bridge that serves the library runs on the Windows PC and is not part of this repository.
+An Android app (Kotlin, Jetpack Compose, Material 3) that browses and controls a Playnite game library from a phone on the same local network. The companion bridge is a Playnite plugin called MiniServer. Its source lives outside this repository at `C:\Users\knour\Documents\MiniServer\mini_server`.
 
 ## What the app does
 
-- Fetches the game library from the bridge at `/games` and cover art from `/game-cover/{id}`.
-- Shows the library as an adaptive cover grid or a detailed list, with game counts, installed count, and total playtime.
-- Search by name, filter by source, platform, installed state, and favorites, and sort by name, playtime, or source.
-- Opens a game detail screen with cover, source, platform, installed state, install directory, playtime, and game ID.
-- Marks favorites, persisted locally, and filters to favorites only.
-- Picks a random game from the currently filtered list.
-- Opens a Library statistics screen with totals, installed and played percentages, average playtime, a breakdown by source, and the most-played games.
-- Keeps the last successfully fetched library on disk as an offline fallback and shows when cached data is being displayed.
-- Lets you change the bridge address in Settings, test the connection with a game count, and reset to the default address.
-- Remembers the server address, grid/list preference, and favorites across launches.
-- Uses Android string resources throughout the UI and adapts content widths for tablets and landscape screens.
+- Guided first-run setup that walks through starting Playnite, finding the PC, and pairing the phone.
+- LAN auto-discovery of the PC via UDP broadcast, with manual address entry as a fallback.
+- Easy pairing: enter the current 6-digit code shown in Playnite and the app stores a persistent access token.
+- Library browsing as an adaptive cover grid or detailed list, with search and filters for source, platform, genre, tag, installed state, played state, and favorites, plus sorting by name, playtime, or source.
+- Rich game detail screen with description, genres, tags, developers, publishers, release date, critic/community/user scores, store links, playtime, installed state, install directory, and game ID.
+- Remote actions from the detail screen: Play on PC and Install on PC.
+- Wake-on-LAN: the PC MAC address is saved during pairing. If the PC is asleep, remote actions and the offline error screen can wake it, wait for the bridge, and continue.
+- Automatic recovery: failed library refreshes retry silently with exponential backoff until the bridge answers again.
+- Per-server offline snapshots: each bridge address keeps its own cached library.
+- Library statistics screen with totals, installed/played percentages, average playtime, source breakdown, and most-played games.
+- Settings screen with connection status, health test, pairing info, PC MAC address, re-pair/change server, and disconnect.
+- Favorites, view mode, server details, token, MAC address, and onboarding state persist locally.
+- All UI text lives in Android string resources and layouts constrain content width on tablets and landscape screens.
+
+The app identity is `dev.knour.playnitecompanion` (application ID and package). Installing it is a fresh app identity compared with the earlier `com.example` build.
 
 ## Requirements
 
 - JDK 17
 - Android SDK with compileSdk 36 (minSdk 26, targetSdk 35)
 - Gradle wrapper 8.13 (bundled), Android Gradle Plugin 8.13.1, Kotlin 2.2.21
+- Playnite on Windows with the updated MiniServer plugin loaded
 
 ## Build and test
 
@@ -33,62 +38,97 @@ From the project root on Windows:
 .\gradlew.bat :app:lintDebug
 ```
 
-The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. The unit suite currently has 71 JVM tests covering the data layer, server-scoped cache, URL handling, filtering, sorting, statistics, and playtime formatting. There are also 11 instrumented Compose UI tests for the library and statistics screens under `app/src/androidTest`; they compile with `compileDebugAndroidTestKotlin` and run on a connected device or emulator with `./gradlew :app:connectedDebugAndroidTest`.
+The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. The JVM suite has 111 tests covering the data layer, per-server cache, URL handling, Ktor API client behavior, auth headers, pairing, health, detail parsing, discovery parsing, Wake-on-LAN packets, filtering, sorting, statistics, and playtime formatting. There are 14 instrumented Compose UI tests under `app/src/androidTest`; they compile and can be run on a connected device or emulator with `./gradlew :app:connectedDebugAndroidTest`.
 
-A GitHub Actions workflow at `.github/workflows/android.yml` runs the unit tests, lint, and debug build on pushes and pull requests once the repository is hosted on GitHub.
+A GitHub Actions workflow at `.github/workflows/android.yml` runs unit tests, lint, and the debug build on pushes and pull requests once the repository is hosted on GitHub.
 
 ## First run
 
 1. Make sure the phone and PC are on the same Wi-Fi network.
-2. Start the Playnite bridge on the PC. The app defaults to `http://192.168.1.222:9999`.
-3. Open **Settings** from the library screen and enter your bridge address, for example `http://192.168.1.50:9999` or just `192.168.1.50:9999`. **Test connection** shows how many games it found. **Save** applies the address and refreshes the library.
+2. Start Playnite on the PC. The MiniServer bridge starts with it on TCP port 9999 and listens for discovery on UDP port 9998. Allow Playnite through Windows Firewall on private networks for both ports.
+3. Install the new APK and open it. The guided setup screen appears because this is a new app identity.
+4. Tap **Scan network** to find the PC automatically, or enter its address manually (default `http://192.168.1.222:9999`).
+5. Read the pairing code shown in the Playnite notification ("Playnite Companion pairing code: ...") or in Playnite under Settings / Extensions / MiniServer. Enter it and tap **Pair & connect**.
+6. The library loads. Later, use **Settings** to test the connection, pair a new device or change servers, or disconnect.
 
-The manifest allows cleartext HTTP traffic because the bridge is a local-network service.
+Pairing codes change every time Playnite starts. Already paired phones keep their saved token. To pair a new phone, open the current code from the Playnite notification or MiniServer settings.
 
-## Server contract
+### Wake-on-LAN
 
-The Android client expects the bridge to expose two endpoints.
+Wake-on-LAN requires the PC BIOS and network adapter to allow wake-on-LAN and the PC to stay connected to power/network while asleep. The app saves the primary Ethernet MAC address returned during pairing. If the PC is unreachable and a MAC is saved, detail actions and the library error screen offer to wake it and then retry automatically. A wired connection is strongly recommended.
 
-### `GET /games`
+### Offline use
 
-Returns a JSON array in the Playnite library export shape, for example:
+The app keeps one JSON snapshot per server address under `filesDir/games-cache/`. Switching back to a previously used server shows its saved snapshot immediately while refreshing. Legacy single-file cache entries from earlier builds are accepted as a fallback.
+
+## Server contract (MiniServer v2.0)
+
+Base URL: `http://<pc>:9999`. All endpoints except `/health`, `/pair`, and UDP discovery require `Authorization: Bearer <token>`. The cover endpoint also accepts `?token=<token>` so image loaders can fetch covers.
+
+### `GET /health` (public)
 
 ```json
-[
-  {
-    "Id": "8985c04b-1a69-4763-975b-887dc8280664",
-    "Name": "XCOM 2",
-    "Source": { "Id": "65ef6ac7-ffcf-4de9-8d53-d3af5db4129e", "Name": "Epic" },
-    "Platforms": [
-      {
-        "Id": "a7e7f43f-7a27-4b92-b8ba-efa56cd54001",
-        "Name": "PC (Windows)",
-        "SpecificationId": "pc_windows",
-        "Icon": null,
-        "Cover": null,
-        "Background": null
-      }
-    ],
-    "Playtime": 0,
-    "InstallDirectory": null
-  }
-]
+{"Status":"ok","Name":"MY-PC","Version":"2.0","Port":9999,"AuthRequired":true,"Pairing":true,"ApiVersion":2}
 ```
 
-Fields other than `Id` and `Name` may be null or absent. Unknown fields are ignored. `Source.Name` may be null, in which case the app shows "Unknown". See `app/src/test/resources/games-example.json` for a full 1,218-game sample of the expected shape.
+Used instead of downloading the full library for connection tests and Wake-on-LAN polling.
 
-### `GET /game-cover/{id}`
+### `POST /pair` (public)
 
-Returns the cover image for the game with the matching `Id`. The app loads it with Coil and crops it into a 2:3 poster area. A missing or failed image shows a letter placeholder.
+Request body `{"Code":"123456","DeviceName":"My Phone"}` using the current pairing code. Returns `{"Token":"...","ServerName":"MY-PC","MacAddress":"AA:BB:CC:DD:EE:FF"}`. An invalid code returns HTTP 400 with an error message.
 
-## Data notes
+### `GET /info` (auth)
 
-- Playnite reports `Playtime` in seconds. The app stores the raw value as `playtimeSeconds` and exposes `playtimeHours` by dividing by 3600. For example SMITE's `7599780` seconds displays as about `2,111 h`.
+Returns `{"Name","Version","Port","MacAddress"}` for the paired server.
+
+### `GET /games` (auth)
+
+Returns an array of library summaries. Each entry includes `Id`, `Name`, `Source`, `Platforms`, `Playtime` (seconds), `InstallDirectory`, `Genres`, and `Tags`. `Source.Name` is resolved by the bridge from Playnite's library plugin when Playnite's own `Game.Source` is blank, so values show store names such as Steam, Epic, GOG, EA app, Battle.net, and Steam Family Sharing. Platform and genre lists are serialized as explicit DTOs without reference artifacts.
+
+### `GET /games/{id}` (auth)
+
+Returns rich details: `Id`, `Name`, `Description` (HTML tags stripped to plain text), `Source`, `Platforms`, `Playtime`, `InstallDirectory`, `Genres`, `Tags`, `Developers`, `Publishers`, `ReleaseDate {Year,Month,Day}`, `CriticScore`, `CommunityScore`, `UserScore`, and `Links [{Name,Url}]`.
+
+### `GET /game-cover/{id}` (auth; supports `?token=`)
+
+Returns the best available image with the correct `Content-Type` based on the file extension (`image/jpeg`, `image/png`, `image/webp`, `image/x-icon`, etc.). Resolution order: `CoverImage` database path, `BackgroundImage`, largest non-icon image in the game's `library\files\<id>` folder, `Icon`, then for Steam games with a numeric store ID a cached Steam CDN cover download. Missing images return 404; the app shows a letter placeholder for those.
+
+### `POST /launch/{id}` and `POST /install/{id}` (auth)
+
+Ask Playnite to start or install the game. Return `{"Success":true|false,"Message":"..."}`. Launch and install depend on the game's Playnite play/install controllers being available.
+
+### `GET /search?q=` (auth)
+
+Returns up to 200 `{Id, Name}` matches by name (available for future use; the app currently filters locally).
+
+### UDP discovery (public)
+
+Broadcast the UTF-8 payload `PLAYNITE_COMPANION_DISCOVER` to UDP port 9998. The bridge replies to the sender with:
+
+```json
+{"Service":"playnite-companion","Name":"MY-PC","Port":9999,"Version":"2.0","ApiVersion":2}
+```
+
+The Android client sends to both 255.255.255.255 and each interface's IPv4 broadcast address, waits up to 2.5 seconds, dedupes, and lists discovered PCs.
+
+## Bridge source and deployment
+
+- Source: `C:\Users\knour\Documents\MiniServer\mini_server`
+- Main plugin: `mini_server.cs` (C# Playnite GenericPlugin using EmbedIO 3.5.2, .NET Framework 4.6.2)
+- Settings view: `mini_serverSettings.cs` and `mini_serverSettingsView.xaml` show the current pairing code, instructions, and API address.
+- Playnite loads the output directly from `bin\Debug` via the development extension entry in Playnite's `config.json`.
+- Previous plugin files are backed up in `mini_server\backup_v1\`.
+- Build with Visual Studio Build Tools MSBuild (`/p:Configuration=Debug`). If Playnite is running, `bin\Debug\mini_server.dll` is locked: compile succeeds into `obj\Debug`, then close Playnite, copy `obj\Debug\mini_server.dll` to `bin\Debug\mini_server.dll`, and start Playnite again. The lead already performed this deployment for the current build.
+- The persistent access token is stored in the plugin user data folder as `companion_token.txt`. The 6-digit pairing code is regenerated each Playnite start and shown in a Playnite notification and the MiniServer settings view.
+
+## Data notes from the live library
+
+- Playnite reports `Playtime` in seconds. The app exposes `playtimeHours` by dividing by 3600 (SMITE's `7599780` seconds displays as about `2,111 h`).
 - `isInstalled` is derived from a non-blank `InstallDirectory`.
-- `Platforms` is treated as a list of zero or more platforms and is joined for display.
-- The offline cache stores the normalized server URL alongside the games. Switching to a different bridge never shows another server's cached library, while cache files written before this field existed are still accepted as a legacy fallback.
-- Fetching, JSON parsing, and cache reads and writes run on `Dispatchers.IO`.
-- The client was verified against a live bridge serving 1,658 games in this shape, including JPEG cover responses from `/game-cover/{id}`.
+- Playnite's `Game.Source` was blank for 1,652 of 1,658 live games. The bridge now derives the store from `Game.PluginId` mapped to the running Playnite library plugins. Live counts became Steam 761, Epic 605, GOG 228, Steam Family Sharing 31, EA app 28, and Battle.net 6.
+- Platform lists were previously shared by JSON.NET and could serialize as `$circref` objects. The bridge now emits explicit DTO lists, so platform names load correctly for all 1,388 games that have platforms.
+- Genres are populated for about 1,589 games. Playnite tags are currently empty in this library, so the Tag filter chip hides itself automatically.
+- Covers: 1,615 of 1,659 games now return an image (1,612 JPEG and 3 icon responses). The remaining 44 are Epic entries with no cover, background, icon, or local image files in Playnite; the app shows the built-in initial-letter placeholder for them.
 
 ## Architecture
 
@@ -97,58 +137,68 @@ The app uses a single-activity Compose setup with manual dependency injection th
 | Path | Responsibility |
 |---|---|
 | `MainActivity.kt` | Hosts `PlayniteApp` inside `PlayniteCompanionTheme` |
-| `PlayniteApplication.kt`, `AppContainer.kt` | Owns the HTTP client, cache, and repositories |
-| `data/model/Game.kt` | Serializable Playnite models plus display helpers |
+| `PlayniteApplication.kt`, `AppContainer.kt` | Owns the HTTP client, per-server cache, directories, and repositories |
+| `data/model/Game.kt`, `GameDetail.kt` | Serializable library/detail models and display helpers |
+| `data/model/ServerModels.kt` | Health, pairing, info, action, discovery models |
 | `data/ServerUrl.kt` | Normalizes user-entered server addresses |
-| `data/remote/PlayniteApi.kt` | Ktor client, timeouts, status checks, cover URLs, friendly errors |
-| `data/cache/GamesCache.kt` | Atomic JSON file cache of the last successful fetch |
-| `data/GameRepository.kt` | Combines remote fetches with the cached fallback |
-| `data/settings/` | DataStore-backed settings and favorites repositories |
-| `domain/LibraryFilters.kt` | Pure filtering, sorting, option lists, playtime formatting |
+| `data/remote/PlayniteApi.kt` | Ktor client with bearer auth, health, pair, detail, launch, install, and cover token URLs |
+| `data/discovery/ServerDiscovery.kt` | UDP broadcast discovery |
+| `data/wol/WakeOnLan.kt` | MAC normalization, magic packet creation, broadcast send |
+| `data/cache/GamesCache.kt` | Per-server atomic JSON snapshots with legacy fallback |
+| `data/GameRepository.kt` | Combines remote fetches, details, pairing, actions, health with cache fallback |
+| `data/settings/` | DataStore-backed server, token, MAC, onboarding, view mode, and favorites |
+| `domain/LibraryFilters.kt` | Pure filtering by search, source, platform, genre, tag, installed, played, favorites plus sorting |
 | `domain/LibraryStats.kt` | Pure aggregate statistics |
-| `ui/LibraryViewModel.kt`, `ui/LibraryUiState.kt` | Unidirectional state for all screens |
-| `ui/PlayniteApp.kt` | Navigation between library, detail, settings, and statistics |
-| `ui/library/` | Library screen, search, filters, banners, grid and list layouts |
-| `ui/detail/GameDetailScreen.kt` | Game detail screen |
-| `ui/settings/SettingsScreen.kt` | Server address settings and connection test |
+| `ui/LibraryUiState.kt`, `LibraryViewModel.kt` | Unidirectional state, onboarding/pairing state, detail loading, action states, auto-retry, Wake-on-LAN flow |
+| `ui/PlayniteApp.kt` | Navigation between setup, library, detail, statistics, and settings |
+| `ui/setup/SetupScreen.kt` | Guided onboarding, discovery, and pairing |
+| `ui/settings/SettingsScreen.kt` | Connection status, health test, pairing info, change server, disconnect |
+| `ui/library/` | Library screen, search, filters, Wake PC error recovery, grid/list layouts |
+| `ui/detail/GameDetailScreen.kt` | Rich detail view with remote launch/install actions |
 | `ui/stats/StatsScreen.kt` | Library statistics and most-played breakdown |
-| `res/values/strings.xml` | All user-facing UI strings and plurals |
-| `ui/theme/` | Material 3 theme, typography, and colors |
-| `src/test/`, `src/androidTest/` | JVM unit tests and instrumented Compose UI tests |
+| `res/values/strings*.xml` | All UI strings and plurals across screens |
+| `src/test/`, `src/androidTest/` | 111 JVM unit tests and 14 instrumented Compose UI tests |
 | `.github/workflows/android.yml` | CI for unit tests, lint, and debug build |
 
 ### State flow
 
 1. `LibraryViewModel` observes `SettingsRepository.settings` and `FavoritesRepository.favorites`.
-2. When the server address is available it immediately shows the cached library if one exists, marked as cached, and starts a fetch.
-3. A successful fetch replaces the list, updates the cache, and clears the offline flag.
-4. A failed fetch keeps any games already on screen and shows a dismissible error banner, or falls back to the cached library when nothing is loaded yet.
-5. Filter, search, sort, favorites-only, and view-mode changes recompute the visible list and stats locally.
-6. The statistics screen renders the same `LibraryStats` snapshot, and tapping a most-played game opens its detail screen.
+2. With onboarding incomplete, the app shows SetupScreen. Discovery and pairing call the bridge and save server URL, token, MAC address, server name, and the completed flag.
+3. Once paired, the cached snapshot for that server URL appears immediately if available, and a fresh authenticated fetch starts.
+4. A successful fetch replaces the list, updates that server's cache, and clears the offline/error state. A failed fetch keeps current games and shows an error banner or cached fallback, then schedules silent retries with exponential backoff (3s up to 30s).
+5. Detail navigation calls `GET /games/{id}` and shows the richer metadata. Launch/install actions warm the PC with Wake-on-LAN if needed, wait for `/health`, then retry the request once.
+6. Filter, search, sort, favorites, played-only, and view-mode changes recompute the visible list and stats locally.
 
-## Status against the roadmap
+## Status against the requested follow-ups
 
-Completed or substantially implemented:
+Implemented in this pass:
 
-- Foundation cleanup: obsolete Compose compiler option removed, deprecated `Divider` usage removed, stale mock assets deleted, reference export moved into test resources, project initialized as a git repository.
-- Data accuracy: seconds-to-hours conversion, installed derivation, unknown source/platform fallbacks, model and full-fixture parsing tests.
-- Reliability: timeouts, explicit HTTP status handling, friendly error mapping, loading/empty/error states, retry, pull-to-refresh, ViewModel state, applied custom theme.
-- Library browsing: search, filters, sorting, grid/list toggle, stats header, offline banner, favorites, random picker, detail screen, statistics screen.
-- Configuration and offline: settings screen with validation and connection test, DataStore persistence, server-scoped JSON offline cache, legacy cache compatibility.
-- Polish and quality: all UI text in Android string resources with plurals, responsive max-width layouts for detail, settings, and statistics, 71 unit tests, 11 instrumented Compose UI tests, Android lint, and a GitHub Actions workflow.
+1. Guided first-run setup screen with discovery, manual address, pairing, and troubleshooting hints.
+2. Wake-on-LAN from the phone plus remote Play on PC and Install on PC actions.
+3. Package and application ID renamed to `dev.knour.playnitecompanion` (version 2.0, fresh app identity).
+4. UDP broadcast auto-discovery with manual fallback.
+5. Enriched game details from `/games/{id}` with description, genres, tags, companies, release date, scores, and links.
+6. Fixed empty source data by deriving store names from Playnite library plugins.
+7. Expanded filtering with genre, tag, and played-only filters in addition to search, source, platform, installed, favorites, and sorting.
+8. Token authentication with a per-launch pairing code and in-app pairing flow.
+9. Automatic retry with exponential backoff and clear auth/network error messages; remote actions recover via Wake-on-LAN.
+10. Added `/health` and switched connection tests and wake polling to it.
+11. Per-server offline snapshots replace the single shared snapshot.
+12. Fixed cover `Content-Type` detection by extension.
+13. Fixed missing covers with multi-source image fallbacks, folder scanning, and Steam CDN caching; 44 Epic games with no local image still use the app placeholder.
 
-Not yet done or deliberately deferred:
+Still open or worth noting:
 
-- Automatic server discovery (mDNS/NSD) so the app can find the bridge without manual address entry. This needs the bridge to advertise a service.
-- Remote launch, wake-on-LAN, and server-side actions. These need new endpoints on the bridge.
-- A shared token or other auth between phone and bridge, and tighter network security for cleartext traffic.
-- Room for the offline cache. A single JSON file was chosen instead to avoid adding a code-generation plugin for one small cached list.
-- Renaming the placeholder `com.example.playnitecompanion` package and application ID. This changes the installed app identity, so it needs a chosen name and a reinstall.
-- Translations beyond the default English strings, release signing and a release build configuration, and executing the instrumented UI tests on a device or emulator as part of CI.
+- The new v2 APK has not yet been installed and exercised on the phone. The bridge API was smoke-tested live; the Android side passed compilation, unit tests, lint, and APK packaging.
+- Wake-on-LAN only works when enabled in the PC BIOS and network adapter and on a network path that forwards broadcast magic packets (wired Ethernet is recommended).
+- Install on PC depends on Playnite having an install controller for the game; some library entries cannot be installed remotely and will return a clear message.
+- The 44 Epic games with no local art could only be fixed by fetching art from an external source using game titles, which was not done without explicit approval. They show a letter placeholder.
+- Translations beyond English, release signing, a tested release build, and running the instrumented tests on a device/CI remain.
+- `targetSdk` remains 35 and lint reports dependency-update suggestions and unused legacy string resources.
 
-## Implementation choices worth knowing
+## Implementation notes
 
-- Dependencies were added for Navigation Compose, Lifecycle ViewModel Compose, Lifecycle Runtime Compose, DataStore Preferences, Material Icons Core, Ktor MockEngine, and kotlinx-coroutines-test.
-- The cache lives at `filesDir/games-cache.json`, writes atomically via a temp file, and records the normalized server URL that produced it.
-- The default server address remains `http://192.168.1.222:9999` for compatibility with the original setup and can be changed in Settings.
-- `targetSdk` remains 35. Android lint suggests newer dependency versions and target SDK 36; those were left unchanged to keep this pass focused on application behavior.
+- The app version is now 2.0 (versionCode 2).
+- Dependencies: Navigation Compose, Lifecycle ViewModel/Runtime Compose, DataStore Preferences, Material Icons Core, Ktor Client/CIO/ContentNegotiation/Mock, Coil 2.7.0, kotlinx-serialization, kotlinx-coroutines-test.
+- Default server address remains `http://192.168.1.222:9999`, now only used as the setup-screen starting value until discovery or manual entry.
+- History: commits include the initial scaffold, the v1 feature batch, and the statistics/cache/strings/UI-test/CI batch. The v2 batch is the current change set.

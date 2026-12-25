@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lf_filter_played">Played</string>
+    <string name="lf_filter_genre">Genre</string>
+    <string name="lf_all_genres">All genres</string>
+    <string name="lf_filter_tag">Tag</string>
+    <string name="lf_all_tags">All tags</string>
+    <string name="lf_wake_pc">Wake PC</string>
+    <string name="lf_waking_pc">Waking your PC...</string>
+    <string name="lf_wake_pc_required">Configure a MAC address for your PC in Settings to enable Wake-on-LAN.</string>
+</resources>

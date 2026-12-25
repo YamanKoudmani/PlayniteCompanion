@@ -6,15 +6,15 @@ plugins {
 }
 
 android {
-    namespace = "com.example.playnitecompanion"
+    namespace = "dev.knour.playnitecompanion"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.example.playnitecompanion"
+        applicationId = "dev.knour.playnitecompanion"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
