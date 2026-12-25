@@ -52,6 +52,9 @@ data class GameDetail(
 
     @SerialName("InstallDirectory")
     val installDir: String? = null,
+
+    @SerialName("IsInstalled")
+    val isInstalledFromServer: Boolean? = null,
 ) {
     val playtimeHours: Double
         get() = (playtimeSeconds ?: 0.0) / 3600.0
@@ -68,7 +71,7 @@ data class GameDetail(
             .ifBlank { Game.UNKNOWN }
 
     val isInstalled: Boolean
-        get() = !installDir.isNullOrBlank()
+        get() = isInstalledFromServer ?: !installDir.isNullOrBlank()
 
     val genreNames: List<String>
         get() = genres.orEmpty().mapNotNull { it.displayName }.distinct()

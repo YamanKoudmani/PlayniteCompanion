@@ -9,7 +9,7 @@ An Android app (Kotlin, Jetpack Compose, Material 3) that browses and controls a
 - Easy pairing: enter the current 6-digit code shown in Playnite and the app stores a persistent access token.
 - Library browsing as an adaptive cover grid or detailed list, with search and filters for source, platform, genre, tag, installed state, played state, and favorites, plus sorting by name, playtime, or source.
 - Rich game detail screen with description, genres, tags, developers, publishers, release date, critic/community/user scores, store links, playtime, installed state, install directory, and game ID.
-- Remote actions from the detail screen: Play on PC and Install on PC.
+- Remote actions from the detail screen: Play on PC and Install on PC. Play on PC is enabled only when Playnite reports the game as installed, and Install on PC is disabled once it is installed. A hint explains the next step when a game is not installed.
 - Wake-on-LAN: the PC MAC address is saved during pairing. If the PC is asleep, remote actions and the offline error screen can wake it, wait for the bridge, and continue.
 - Automatic recovery: failed library refreshes retry silently with exponential backoff until the bridge answers again.
 - Per-server offline snapshots: each bridge address keeps its own cached library.
@@ -38,7 +38,7 @@ From the project root on Windows:
 .\gradlew.bat :app:lintDebug
 ```
 
-The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. The JVM suite has 111 tests covering the data layer, per-server cache, URL handling, Ktor API client behavior, auth headers, pairing, health, detail parsing, discovery parsing, Wake-on-LAN packets, filtering, sorting, statistics, and playtime formatting. There are 14 instrumented Compose UI tests under `app/src/androidTest`; they compile and can be run on a connected device or emulator with `./gradlew :app:connectedDebugAndroidTest`.
+The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. The JVM suite has 115 tests covering the data layer, per-server cache, URL handling, Ktor API client behavior, auth headers, pairing, health, detail parsing, discovery parsing, Wake-on-LAN packets, filtering, sorting, statistics, and playtime formatting. There are 14 instrumented Compose UI tests under `app/src/androidTest`; they compile and can be run on a connected device or emulator with `./gradlew :app:connectedDebugAndroidTest`.
 
 A GitHub Actions workflow at `.github/workflows/android.yml` runs unit tests, lint, and the debug build on pushes and pull requests once the repository is hosted on GitHub.
 
@@ -83,11 +83,11 @@ Returns `{"Name","Version","Port","MacAddress"}` for the paired server.
 
 ### `GET /games` (auth)
 
-Returns an array of library summaries. Each entry includes `Id`, `Name`, `Source`, `Platforms`, `Playtime` (seconds), `InstallDirectory`, `Genres`, and `Tags`. `Source.Name` is resolved by the bridge from Playnite's library plugin when Playnite's own `Game.Source` is blank, so values show store names such as Steam, Epic, GOG, EA app, Battle.net, and Steam Family Sharing. Platform and genre lists are serialized as explicit DTOs without reference artifacts.
+Returns an array of library summaries. Each entry includes `Id`, `Name`, `Source`, `Platforms`, `Playtime` (seconds), `InstallDirectory`, `IsInstalled` (authoritative Playnite install state), `Genres`, and `Tags`. `Source.Name` is resolved by the bridge from Playnite's library plugin when Playnite's own `Game.Source` is blank, so values show store names such as Steam, Epic, GOG, EA app, Battle.net, and Steam Family Sharing. Platform and genre lists are serialized as explicit DTOs without reference artifacts.
 
 ### `GET /games/{id}` (auth)
 
-Returns rich details: `Id`, `Name`, `Description` (HTML tags stripped to plain text), `Source`, `Platforms`, `Playtime`, `InstallDirectory`, `Genres`, `Tags`, `Developers`, `Publishers`, `ReleaseDate {Year,Month,Day}`, `CriticScore`, `CommunityScore`, `UserScore`, and `Links [{Name,Url}]`.
+Returns rich details: `Id`, `Name`, `Description` (HTML tags stripped to plain text), `Source`, `Platforms`, `Playtime`, `InstallDirectory`, `IsInstalled`, `Genres`, `Tags`, `Developers`, `Publishers`, `ReleaseDate {Year,Month,Day}`, `CriticScore`, `CommunityScore`, `UserScore`, and `Links [{Name,Url}]`.
 
 ### `GET /game-cover/{id}` (auth; supports `?token=`)
 
@@ -157,7 +157,7 @@ The app uses a single-activity Compose setup with manual dependency injection th
 | `ui/detail/GameDetailScreen.kt` | Rich detail view with remote launch/install actions |
 | `ui/stats/StatsScreen.kt` | Library statistics and most-played breakdown |
 | `res/values/strings*.xml` | All UI strings and plurals across screens |
-| `src/test/`, `src/androidTest/` | 111 JVM unit tests and 14 instrumented Compose UI tests |
+| `src/test/`, `src/androidTest/` | 115 JVM unit tests and 16 instrumented Compose UI tests |
 | `.github/workflows/android.yml` | CI for unit tests, lint, and debug build |
 
 ### State flow
@@ -193,7 +193,6 @@ Still open or worth noting:
 - Wake-on-LAN only works when enabled in the PC BIOS and network adapter and on a network path that forwards broadcast magic packets (wired Ethernet is recommended).
 - Install on PC depends on Playnite having an install controller for the game; some library entries cannot be installed remotely and will return a clear message.
 - The 44 Epic games with no local art could only be fixed by fetching art from an external source using game titles, which was not done without explicit approval. They show a letter placeholder.
-- Play on PC is currently enabled for uninstalled games. Future fix: gate it on the game's installed state (ideally an authoritative installed flag exported by the bridge rather than only a non-blank InstallDirectory) and steer the user to Install on PC instead.
 - Wake-on-LAN wakes the hardware but cannot bypass the Windows sign-in screen. If the PC sleeps while signed in, the session and Playnite keep running and the bridge can answer at the lock screen, but the user still has to unlock Windows to see and play a launched game. If the PC was shut down or signed out, Playnite only starts after login. Options are disabling lock-on-wake while keeping the session alive, or configuring automatic sign-in plus Playnite auto-start (with its security tradeoffs).
 - Translations beyond English, release signing, a tested release build, and running the instrumented tests on a device/CI remain.
 - `targetSdk` remains 35 and lint reports dependency-update suggestions and unused legacy string resources.

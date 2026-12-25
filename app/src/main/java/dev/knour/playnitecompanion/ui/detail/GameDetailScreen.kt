@@ -78,6 +78,7 @@ fun GameDetailScreen(
     onDismissAction: () -> Unit,
 ) {
     val loadedDetail = (detailState as? GameDetailUiState.Success)?.detail
+    val isInstalled = loadedDetail?.isInstalled ?: game.isInstalled
     val unknownName = stringResource(R.string.detail2_unknown)
 
     val badgeSourceName = game.sourceName.takeUnless { it == Game.UNKNOWN } ?: unknownName
@@ -263,18 +264,18 @@ fun GameDetailScreen(
                     )
                     InfoBadge(
                         text = stringResource(
-                            if (game.isInstalled) {
+                            if (isInstalled) {
                                 R.string.detail2_installed
                             } else {
                                 R.string.detail2_not_installed
                             },
                         ),
-                        containerColor = if (game.isInstalled) {
+                        containerColor = if (isInstalled) {
                             MaterialTheme.colorScheme.primaryContainer
                         } else {
                             MaterialTheme.colorScheme.surfaceVariant
                         },
-                        contentColor = if (game.isInstalled) {
+                        contentColor = if (isInstalled) {
                             MaterialTheme.colorScheme.onPrimaryContainer
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
@@ -289,6 +290,7 @@ fun GameDetailScreen(
 
                 RemoteActionsCard(
                     actionState = actionState,
+                    isInstalled = isInstalled,
                     onLaunch = onLaunch,
                     onInstall = onInstall,
                     onDismissAction = onDismissAction,
@@ -332,6 +334,7 @@ private fun SectionTitle(text: String) {
 @Composable
 private fun RemoteActionsCard(
     actionState: GameActionState,
+    isInstalled: Boolean,
     onLaunch: () -> Unit,
     onInstall: () -> Unit,
     onDismissAction: () -> Unit,
@@ -356,7 +359,7 @@ private fun RemoteActionsCard(
             ) {
                 Button(
                     onClick = onLaunch,
-                    enabled = actionsEnabled,
+                    enabled = actionsEnabled && isInstalled,
                     modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                 ) {
@@ -374,7 +377,7 @@ private fun RemoteActionsCard(
                 }
                 OutlinedButton(
                     onClick = onInstall,
-                    enabled = actionsEnabled,
+                    enabled = actionsEnabled && !isInstalled,
                     modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                 ) {
@@ -384,6 +387,14 @@ private fun RemoteActionsCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+            }
+
+            if (!isInstalled) {
+                Text(
+                    text = stringResource(R.string.detail2_install_required_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
 
             Text(

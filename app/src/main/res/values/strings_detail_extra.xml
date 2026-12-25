@@ -30,4 +30,5 @@
     <string name="detail2_tags">Tags</string>
     <string name="detail2_links">Links</string>
     <string name="detail2_game_id">Game ID: %1$s</string>
+    <string name="detail2_install_required_hint">This game is not installed on your PC. Use Install on PC first.</string>
 </resources>

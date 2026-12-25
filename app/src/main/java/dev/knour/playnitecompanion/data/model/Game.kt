@@ -41,6 +41,10 @@ data class Game(
 
     @SerialName("Tags")
     val tags: List<NamedRef>? = null,
+
+    /** Authoritative install state reported by the bridge; null falls back to InstallDirectory. */
+    @SerialName("IsInstalled")
+    val isInstalledFromServer: Boolean? = null,
 ) {
     /** Playtime converted to hours for display. */
     val playtimeHours: Double
@@ -58,7 +62,7 @@ data class Game(
             .ifBlank { UNKNOWN }
 
     val isInstalled: Boolean
-        get() = !installDir.isNullOrBlank()
+        get() = isInstalledFromServer ?: !installDir.isNullOrBlank()
 
     val genreNames: List<String>
         get() = genres.orEmpty().mapNotNull { it.displayName }.distinct()
