@@ -193,6 +193,8 @@ Still open or worth noting:
 - Wake-on-LAN only works when enabled in the PC BIOS and network adapter and on a network path that forwards broadcast magic packets (wired Ethernet is recommended).
 - Install on PC depends on Playnite having an install controller for the game; some library entries cannot be installed remotely and will return a clear message.
 - The 44 Epic games with no local art could only be fixed by fetching art from an external source using game titles, which was not done without explicit approval. They show a letter placeholder.
+- Play on PC is currently enabled for uninstalled games. Future fix: gate it on the game's installed state (ideally an authoritative installed flag exported by the bridge rather than only a non-blank InstallDirectory) and steer the user to Install on PC instead.
+- Wake-on-LAN wakes the hardware but cannot bypass the Windows sign-in screen. If the PC sleeps while signed in, the session and Playnite keep running and the bridge can answer at the lock screen, but the user still has to unlock Windows to see and play a launched game. If the PC was shut down or signed out, Playnite only starts after login. Options are disabling lock-on-wake while keeping the session alive, or configuring automatic sign-in plus Playnite auto-start (with its security tradeoffs).
 - Translations beyond English, release signing, a tested release build, and running the instrumented tests on a device/CI remain.
 - `targetSdk` remains 35 and lint reports dependency-update suggestions and unused legacy string resources.
 
