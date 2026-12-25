@@ -3,6 +3,7 @@ package com.example.playnitecompanion.data.cache
 import com.example.playnitecompanion.data.model.Game
 import com.example.playnitecompanion.data.model.Platform
 import com.example.playnitecompanion.data.model.Source
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -47,6 +48,62 @@ class GamesCacheTest {
         assertNotNull(loaded)
         assertEquals(savedAt, loaded!!.savedAtMillis)
         assertEquals(sampleGames, loaded.games)
+        assertNull(loaded.serverUrl)
+    }
+
+    @Test
+    fun cachedLibrary_serializesAndRoundTripsServerUrl() {
+        val library = CachedLibrary(
+            savedAtMillis = 1_700_000_000_000L,
+            games = sampleGames,
+            serverUrl = "http://192.168.1.222:9999",
+        )
+        val json = Json {
+            ignoreUnknownKeys = true
+            encodeDefaults = true
+            explicitNulls = false
+        }
+
+        val encoded = json.encodeToString(CachedLibrary.serializer(), library)
+
+        assertTrue(encoded.contains("\"serverUrl\":\"http://192.168.1.222:9999\""))
+        val decoded = json.decodeFromString(CachedLibrary.serializer(), encoded)
+        assertEquals(library, decoded)
+        assertEquals("http://192.168.1.222:9999", decoded.serverUrl)
+    }
+
+    @Test
+    fun load_decodesLegacyJsonWithoutServerUrl() {
+        val file = tempFolder.newFile("legacy.json")
+        file.writeText(
+            """{"savedAtMillis":1700000000000,"games":[{"Id":"game-1","Name":"Hades","Playtime":605889.0}]}"""
+        )
+
+        val loaded = GamesCache(file).load()
+
+        assertNotNull(loaded)
+        assertEquals(1_700_000_000_000L, loaded!!.savedAtMillis)
+        assertEquals(1, loaded.games.size)
+        assertEquals("game-1", loaded.games[0].id)
+        assertEquals("Hades", loaded.games[0].name)
+        assertEquals(605889.0, loaded.games[0].playtimeSeconds!!, 0.0)
+        assertNull(loaded.serverUrl)
+    }
+
+    @Test
+    fun save_storesServerUrl() {
+        val file = File(tempFolder.root, "library.json")
+        val cache = GamesCache(file)
+        val serverUrl = "http://192.168.1.222:9999"
+
+        cache.save(sampleGames, savedAtMillis = 42L, serverUrl = serverUrl)
+
+        val loaded = cache.load()
+        assertNotNull(loaded)
+        assertEquals(42L, loaded!!.savedAtMillis)
+        assertEquals(sampleGames, loaded.games)
+        assertEquals(serverUrl, loaded.serverUrl)
+        assertTrue(file.readText().contains(serverUrl))
     }
 
     @Test

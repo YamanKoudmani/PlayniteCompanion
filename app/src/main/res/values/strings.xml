@@ -1,3 +1,97 @@
 <resources>
     <string name="app_name">PlayniteCompanion</string>
+
+    <!-- Library -->
+    <string name="library_title">Playnite Companion</string>
+    <string name="library_search_placeholder">Search games</string>
+    <string name="library_installed">Installed</string>
+    <string name="library_filter_favorites">Favorites</string>
+    <string name="library_filter_source">Source</string>
+    <string name="library_all_sources">All sources</string>
+    <string name="library_filter_platform">Platform</string>
+    <string name="library_all_platforms">All platforms</string>
+    <string name="library_view_list">List</string>
+    <string name="library_view_grid">Grid</string>
+    <string name="library_clear">Clear</string>
+    <string name="library_stats_header">%1$s games  •  %2$s installed  •  %3$s played in total</string>
+    <string name="library_offline_title">Offline - showing your saved library</string>
+    <string name="library_last_updated">Last updated %1$s</string>
+    <string name="library_dismiss">Dismiss</string>
+    <string name="library_retry">Retry</string>
+    <string name="library_no_matches">No games match your filters.</string>
+    <string name="library_clear_filters">Clear filters</string>
+    <string name="library_loading">Loading your library...</string>
+    <string name="library_empty">No games in your library yet.</string>
+    <string name="library_refresh">Refresh</string>
+    <string name="library_game_source_playtime">%1$s  •  %2$s</string>
+    <string name="library_game_source_platform">%1$s  •  %2$s</string>
+    <string name="library_playtime_played">%1$s played</string>
+    <string name="library_cover_fallback_letter">?</string>
+
+    <!-- Sort order labels -->
+    <string name="sort_name_asc">Name (A-Z)</string>
+    <string name="sort_most_played">Most played</string>
+    <string name="sort_source">Source</string>
+
+    <!-- Game detail -->
+    <string name="detail_playtime">Playtime</string>
+    <string name="detail_source">Source</string>
+    <string name="detail_platform">Platform</string>
+    <string name="detail_install_directory">Install directory</string>
+    <string name="detail_installed">Installed</string>
+    <string name="detail_not_installed">Not installed</string>
+    <string name="detail_game_id">Game ID: %1$s</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_server_section">Playnite server</string>
+    <string name="settings_server_help">Enter the address of the Playnite bridge running on your PC. Your phone and PC must be on the same Wi-Fi network.</string>
+    <string name="settings_server_address">Server address</string>
+    <string name="settings_server_placeholder">http://192.168.1.222:9999</string>
+    <string name="settings_server_error">Enter an address such as http://192.168.1.222:9999</string>
+    <string name="settings_save">Save</string>
+    <string name="settings_test_connection">Test connection</string>
+    <string name="settings_reset_default">Reset to default</string>
+    <string name="settings_test_hint">Test the connection before saving if you are not sure the address is correct.</string>
+    <string name="settings_testing">Testing connection...</string>
+    <plurals name="settings_connected">
+        <item quantity="one">Connected. Found %1$d game.</item>
+        <item quantity="other">Connected. Found %1$d games.</item>
+    </plurals>
+    <string name="settings_about_title">About</string>
+    <string name="settings_about_version">Playnite Companion 1.0</string>
+    <string name="settings_about_description">A local-network library viewer for your Playnite collection.</string>
+
+    <!-- Statistics -->
+    <string name="stats_title">Library statistics</string>
+    <string name="stats_by_source">By source</string>
+    <string name="stats_most_played">Most played</string>
+    <string name="stats_zero_hours">0 h</string>
+    <string name="stats_label_games">Games</string>
+    <string name="stats_label_installed">Installed</string>
+    <string name="stats_label_played">Played</string>
+    <string name="stats_label_total_playtime">Total playtime</string>
+    <string name="stats_label_avg_played_game">Avg / played game</string>
+    <string name="stats_label_sources">Sources</string>
+    <string name="stats_percent_of_library">%1$d%% of library</string>
+    <string name="stats_no_source_data">No source data yet.</string>
+    <string name="stats_source_playtime_played">%1$s played</string>
+    <string name="stats_no_playtime">No playtime recorded yet.</string>
+    <string name="stats_top_game_rank">#%1$d</string>
+    <plurals name="stats_game_count">
+        <item quantity="one">%1$s game</item>
+        <item quantity="other">%1$s games</item>
+    </plurals>
+
+    <!-- Content descriptions -->
+    <string name="cd_back">Back</string>
+    <string name="cd_random_game">Pick a random game</string>
+    <string name="cd_refresh_library">Refresh library</string>
+    <string name="cd_library_statistics">Library statistics</string>
+    <string name="cd_settings">Settings</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="cd_game_cover">%1$s cover</string>
+    <string name="cd_toggle_favorite">Toggle favorite</string>
+    <string name="add_favorite">Add %1$s to favorites</string>
+    <string name="remove_favorite">Remove %1$s from favorites</string>
 </resources>

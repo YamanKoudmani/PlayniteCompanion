@@ -1,6 +1,7 @@
 package com.example.playnitecompanion.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -37,9 +39,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.playnitecompanion.R
 import com.example.playnitecompanion.data.ServerUrl
 import com.example.playnitecompanion.ui.ConnectionCheck
 
@@ -60,33 +65,39 @@ fun SettingsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Settings") },
+                title = { Text(stringResource(R.string.settings_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.cd_back),
                         )
                     }
                 },
             )
         },
     ) { innerPadding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(innerPadding),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            Text(
-                text = "Playnite server",
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 600.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_server_section),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Enter the address of the Playnite bridge running on your PC. Your phone and PC must be on the same Wi-Fi network.",
+                text = stringResource(R.string.settings_server_help),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -98,11 +109,11 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 isError = showError,
-                label = { Text("Server address") },
-                placeholder = { Text("http://192.168.1.222:9999") },
+                label = { Text(stringResource(R.string.settings_server_address)) },
+                placeholder = { Text(stringResource(R.string.settings_server_placeholder)) },
                 supportingText = if (showError) {
                     {
-                        Text("Enter an address such as http://192.168.1.222:9999")
+                        Text(stringResource(R.string.settings_server_error))
                     }
                 } else {
                     null
@@ -125,21 +136,21 @@ fun SettingsScreen(
                     enabled = normalized != null,
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("Save")
+                    Text(stringResource(R.string.settings_save))
                 }
                 OutlinedButton(
                     onClick = { normalized?.let(onTestConnection) },
                     enabled = normalized != null,
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("Test connection")
+                    Text(stringResource(R.string.settings_test_connection))
                 }
             }
 
             Spacer(modifier = Modifier.height(4.dp))
 
             TextButton(onClick = onResetServerUrl) {
-                Text("Reset to default")
+                Text(stringResource(R.string.settings_reset_default))
             }
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -147,7 +158,7 @@ fun SettingsScreen(
             when (connectionCheck) {
                 ConnectionCheck.Idle -> {
                     Text(
-                        text = "Test the connection before saving if you are not sure the address is correct.",
+                        text = stringResource(R.string.settings_test_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -163,7 +174,7 @@ fun SettingsScreen(
                             strokeWidth = 2.dp,
                         )
                         Text(
-                            text = "Testing connection...",
+                            text = stringResource(R.string.settings_testing),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
@@ -171,7 +182,11 @@ fun SettingsScreen(
 
                 is ConnectionCheck.Success -> {
                     StatusBanner(
-                        text = "Connected. Found ${connectionCheck.gameCount} games.",
+                        text = pluralStringResource(
+                            R.plurals.settings_connected,
+                            connectionCheck.gameCount,
+                            connectionCheck.gameCount,
+                        ),
                         containerColor = MaterialTheme.colorScheme.primaryContainer,
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
@@ -191,22 +206,23 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             Text(
-                text = "About",
+                text = stringResource(R.string.settings_about_title),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Playnite Companion 1.0",
+                text = stringResource(R.string.settings_about_version),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "A local-network library viewer for your Playnite collection.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+                Text(
+                    text = stringResource(R.string.settings_about_description),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

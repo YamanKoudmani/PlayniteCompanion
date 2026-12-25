@@ -62,7 +62,7 @@ class LibraryViewModel(
     /** Shows the cached library straight away when available, then fetches fresh data. */
     private fun loadForUrl(url: String) {
         loadJob?.cancel()
-        val cached = gameRepository.cachedLibrary()
+        val cached = gameRepository.cachedLibrary(url)
         val cachedGames = cached?.games.orEmpty()
         val hasCache = cachedGames.isNotEmpty()
         updateState { current ->
@@ -90,7 +90,7 @@ class LibraryViewModel(
         } catch (e: Exception) {
             FetchResult.Failure(
                 message = e.message ?: "Could not reach the server.",
-                cached = gameRepository.cachedLibrary(),
+                cached = gameRepository.cachedLibrary(url),
             )
         }
         // A settings change may have started a newer load while this one was in flight.
@@ -245,7 +245,7 @@ class LibraryViewModel(
             filteredGames = games.applyLibraryFilter(state.filter, state.favorites),
             availableSources = games.availableSources(),
             availablePlatforms = games.availablePlatforms(),
-            stats = games.libraryStats(),
+            stats = games.libraryStats(topGamesLimit = 10),
         )
     }
 

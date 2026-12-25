@@ -13,11 +13,13 @@ import androidx.navigation.navArgument
 import com.example.playnitecompanion.ui.detail.GameDetailScreen
 import com.example.playnitecompanion.ui.library.LibraryScreen
 import com.example.playnitecompanion.ui.settings.SettingsScreen
+import com.example.playnitecompanion.ui.stats.StatsScreen
 
 private object Routes {
     const val LIBRARY = "library"
     const val GAME = "game/{gameId}"
     const val SETTINGS = "settings"
+    const val STATS = "stats"
 
     fun game(gameId: String): String = "game/${Uri.encode(gameId)}"
 }
@@ -33,6 +35,9 @@ fun PlayniteApp(viewModel: LibraryViewModel) {
                 state = state,
                 coverUrlFor = viewModel::coverUrlFor,
                 onRefresh = viewModel::refresh,
+                onOpenStats = {
+                    navController.navigate(Routes.STATS) { launchSingleTop = true }
+                },
                 onOpenSettings = {
                     navController.navigate(Routes.SETTINGS) { launchSingleTop = true }
                 },
@@ -84,6 +89,16 @@ fun PlayniteApp(viewModel: LibraryViewModel) {
                 onSaveServerUrl = viewModel::saveServerUrl,
                 onTestConnection = viewModel::testConnection,
                 onResetServerUrl = viewModel::resetServerUrl,
+            )
+        }
+
+        composable(Routes.STATS) {
+            StatsScreen(
+                stats = state.stats,
+                onBack = { navController.popBackStack() },
+                onOpenGame = { gameId ->
+                    navController.navigate(Routes.game(gameId)) { launchSingleTop = true }
+                },
             )
         }
     }

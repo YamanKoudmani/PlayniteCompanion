@@ -95,7 +95,31 @@ class GameRepositoryTest {
             assertNotNull(cached)
             assertEquals(success.savedAtMillis, cached!!.savedAtMillis)
             assertEquals(success.games, cached.games)
+            assertEquals("http://192.168.1.222:9999", cached.serverUrl)
             assertEquals(cached, repository.cachedLibrary())
+            assertEquals(cached, repository.cachedLibrary("192.168.1.222:9999/"))
+        }
+    }
+
+    @Test
+    fun fetchGames_success_savesNormalizedServerUrl() = runTest {
+        val cache = GamesCache(cacheFile())
+        val repository = GameRepository(
+            apiWith(
+                MockEngine {
+                    respond(content = "[]", status = HttpStatusCode.OK, headers = jsonHeaders())
+                }
+            ),
+            cache,
+        )
+
+        repository.use {
+            val result = repository.fetchGames("http://192.168.1.222:9999/")
+
+            assertTrue(result is FetchResult.Success)
+            val cached = cache.load()
+            assertNotNull(cached)
+            assertEquals("http://192.168.1.222:9999", cached!!.serverUrl)
         }
     }
 
@@ -132,6 +156,111 @@ class GameRepositoryTest {
             assertEquals(1_600_000_000_000L, fallback!!.savedAtMillis)
             assertEquals(cachedGames, fallback.games)
             assertEquals(fallback, cache.load())
+        }
+    }
+
+    @Test
+    fun fetchGames_failureWithCacheFromSameServer_returnsCachedLibrary() = runTest {
+        val cachedGames = listOf(
+            Game(id = "cached-1", name = "Hades", playtimeSeconds = 1234.0),
+            Game(id = "cached-2", name = "Celeste"),
+        )
+        val cache = GamesCache(cacheFile())
+        cache.save(
+            cachedGames,
+            savedAtMillis = 1_600_000_000_000L,
+            serverUrl = "http://192.168.1.222:9999",
+        )
+        val repository = GameRepository(
+            apiWith(
+                MockEngine {
+                    respond(
+                        content = """{"error":"bridge error"}""",
+                        status = HttpStatusCode.InternalServerError,
+                        headers = jsonHeaders(),
+                    )
+                }
+            ),
+            cache,
+        )
+
+        repository.use {
+            val result = repository.fetchGames("192.168.1.222:9999/")
+
+            assertTrue(result is FetchResult.Failure)
+            val failure = result as FetchResult.Failure
+            assertEquals("Server returned HTTP 500.", failure.message)
+            val fallback = failure.cached
+            assertNotNull(fallback)
+            assertEquals(1_600_000_000_000L, fallback!!.savedAtMillis)
+            assertEquals(cachedGames, fallback.games)
+            assertEquals("http://192.168.1.222:9999", fallback.serverUrl)
+        }
+    }
+
+    @Test
+    fun fetchGames_failureWithCacheFromDifferentServer_returnsFailureWithNullCache() = runTest {
+        val cache = GamesCache(cacheFile())
+        cache.save(
+            listOf(Game(id = "other-1", name = "Other Server Game")),
+            savedAtMillis = 1_600_000_000_000L,
+            serverUrl = "http://192.168.1.100:9999",
+        )
+        val repository = GameRepository(
+            apiWith(
+                MockEngine {
+                    respond(
+                        content = """{"error":"bridge error"}""",
+                        status = HttpStatusCode.InternalServerError,
+                        headers = jsonHeaders(),
+                    )
+                }
+            ),
+            cache,
+        )
+
+        repository.use {
+            val result = repository.fetchGames("http://192.168.1.222:9999")
+
+            assertTrue(result is FetchResult.Failure)
+            val failure = result as FetchResult.Failure
+            assertEquals("Server returned HTTP 500.", failure.message)
+            assertNull(failure.cached)
+            val stillCached = cache.load()
+            assertNotNull(stillCached)
+            assertEquals("http://192.168.1.100:9999", stillCached!!.serverUrl)
+        }
+    }
+
+    @Test
+    fun fetchGames_failureWithLegacyCacheWithoutServerUrl_returnsCachedLibrary() = runTest {
+        val cachedGames = listOf(Game(id = "legacy-1", name = "Hades"))
+        val cache = GamesCache(cacheFile())
+        cache.save(cachedGames, savedAtMillis = 99L)
+
+        val repository = GameRepository(
+            apiWith(
+                MockEngine {
+                    respond(
+                        content = "missing",
+                        status = HttpStatusCode.NotFound,
+                        headers = jsonHeaders(),
+                    )
+                }
+            ),
+            cache,
+        )
+
+        repository.use {
+            val result = repository.fetchGames("http://192.168.1.222:9999")
+
+            assertTrue(result is FetchResult.Failure)
+            val failure = result as FetchResult.Failure
+            val fallback = failure.cached
+            assertNotNull(fallback)
+            assertEquals(99L, fallback!!.savedAtMillis)
+            assertEquals(cachedGames, fallback.games)
+            assertNull(fallback.serverUrl)
         }
     }
 
@@ -187,6 +316,103 @@ class GameRepositoryTest {
             assertNotNull(failure.cached)
             assertEquals(42L, failure.cached!!.savedAtMillis)
             assertEquals(cachedGames, failure.cached!!.games)
+        }
+    }
+
+    @Test
+    fun cachedLibrary_withSameNormalizedServerUrl_returnsCachedLibrary() {
+        val cache = GamesCache(cacheFile())
+        cache.save(
+            listOf(Game(id = "game-1", name = "Hades")),
+            savedAtMillis = 1_600_000_000_000L,
+            serverUrl = "http://192.168.1.222:9999",
+        )
+        val repository = GameRepository(
+            apiWith(
+                MockEngine {
+                    respond(content = "[]", status = HttpStatusCode.OK, headers = jsonHeaders())
+                }
+            ),
+            cache,
+        )
+
+        repository.use {
+            val loaded = cache.load()
+            assertNotNull(loaded)
+            assertEquals(loaded, repository.cachedLibrary("192.168.1.222:9999/"))
+            assertEquals(loaded, repository.cachedLibrary("http://192.168.1.222:9999"))
+        }
+    }
+
+    @Test
+    fun cachedLibrary_withDifferentServerUrl_returnsNull() {
+        val cache = GamesCache(cacheFile())
+        cache.save(
+            listOf(Game(id = "game-1", name = "Hades")),
+            savedAtMillis = 1_600_000_000_000L,
+            serverUrl = "http://192.168.1.222:9999",
+        )
+        val repository = GameRepository(
+            apiWith(
+                MockEngine {
+                    respond(content = "[]", status = HttpStatusCode.OK, headers = jsonHeaders())
+                }
+            ),
+            cache,
+        )
+
+        repository.use {
+            assertNull(repository.cachedLibrary("http://192.168.1.100:9999"))
+            assertNull(repository.cachedLibrary("http://192.168.1.222:9998"))
+        }
+    }
+
+    @Test
+    fun cachedLibrary_withNullServerUrl_returnsWhateverIsCached() {
+        val cache = GamesCache(cacheFile())
+        cache.save(
+            listOf(Game(id = "game-1", name = "Hades")),
+            savedAtMillis = 1_600_000_000_000L,
+            serverUrl = "http://192.168.1.222:9999",
+        )
+        val repository = GameRepository(
+            apiWith(
+                MockEngine {
+                    respond(content = "[]", status = HttpStatusCode.OK, headers = jsonHeaders())
+                }
+            ),
+            cache,
+        )
+
+        repository.use {
+            val loaded = cache.load()
+            assertNotNull(loaded)
+            assertEquals(loaded, repository.cachedLibrary())
+            assertEquals(loaded, repository.cachedLibrary(null))
+        }
+    }
+
+    @Test
+    fun cachedLibrary_withInvalidServerUrl_returnsNull() {
+        val cache = GamesCache(cacheFile())
+        cache.save(
+            listOf(Game(id = "game-1", name = "Hades")),
+            savedAtMillis = 1_600_000_000_000L,
+            serverUrl = "http://192.168.1.222:9999",
+        )
+        val repository = GameRepository(
+            apiWith(
+                MockEngine {
+                    respond(content = "[]", status = HttpStatusCode.OK, headers = jsonHeaders())
+                }
+            ),
+            cache,
+        )
+
+        repository.use {
+            assertNull(repository.cachedLibrary("   "))
+            assertNull(repository.cachedLibrary("ftp://192.168.1.222:9999"))
+            assertNull(repository.cachedLibrary("http://192.168.1.222:9999?debug=1"))
         }
     }
 

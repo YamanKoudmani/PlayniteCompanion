@@ -11,6 +11,7 @@ import java.io.IOException
 data class CachedLibrary(
     val savedAtMillis: Long,
     val games: List<Game>,
+    val serverUrl: String? = null,
 )
 
 /**
@@ -37,7 +38,11 @@ class GamesCache(
         }
     }
 
-    fun save(games: List<Game>, savedAtMillis: Long = System.currentTimeMillis()) {
+    fun save(
+        games: List<Game>,
+        savedAtMillis: Long = System.currentTimeMillis(),
+        serverUrl: String? = null,
+    ) {
         var tempFile: File? = null
         try {
             val target = file.absoluteFile
@@ -47,7 +52,7 @@ class GamesCache(
             }
             val temp = File(directory, target.name + "." + System.nanoTime() + ".tmp")
             tempFile = temp
-            temp.writeText(encode(games, savedAtMillis))
+            temp.writeText(encode(games, savedAtMillis, serverUrl))
             replace(temp, target)
         } catch (_: IOException) {
             // Caching is best effort, so a failed write must not interrupt the refresh flow.
@@ -71,8 +76,11 @@ class GamesCache(
         }
     }
 
-    private fun encode(games: List<Game>, savedAtMillis: Long): String =
-        json.encodeToString(CachedLibrary.serializer(), CachedLibrary(savedAtMillis, games))
+    private fun encode(games: List<Game>, savedAtMillis: Long, serverUrl: String?): String =
+        json.encodeToString(
+            CachedLibrary.serializer(),
+            CachedLibrary(savedAtMillis, games, serverUrl),
+        )
 
     private fun decode(raw: String): CachedLibrary? = try {
         json.decodeFromString(CachedLibrary.serializer(), raw)

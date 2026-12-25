@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -39,10 +40,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.example.playnitecompanion.R
 import com.example.playnitecompanion.data.model.Game
 import com.example.playnitecompanion.domain.formatPlaytime
 
@@ -55,7 +58,8 @@ fun GameDetailScreen(
     onBack: () -> Unit,
     onToggleFavorite: () -> Unit,
 ) {
-    val installDirectory = game.installDir?.takeIf { it.isNotBlank() } ?: "Not installed"
+    val installDirectory =
+        game.installDir?.takeIf { it.isNotBlank() } ?: stringResource(R.string.detail_not_installed)
 
     Scaffold(
         topBar = {
@@ -71,7 +75,7 @@ fun GameDetailScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.cd_back),
                         )
                     }
                 },
@@ -83,21 +87,27 @@ fun GameDetailScreen(
                             } else {
                                 Icons.Default.FavoriteBorder
                             },
-                            contentDescription = "Toggle favorite",
+                            contentDescription = stringResource(R.string.cd_toggle_favorite),
                         )
                     }
                 },
             )
         },
     ) { innerPadding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
+                .padding(innerPadding),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            Spacer(modifier = Modifier.height(8.dp))
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 600.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
+            ) {
+                Spacer(modifier = Modifier.height(8.dp))
 
             Box(
                 modifier = Modifier
@@ -110,7 +120,7 @@ fun GameDetailScreen(
                 if (coverUrl != null) {
                     AsyncImage(
                         model = coverUrl,
-                        contentDescription = "${game.name} cover",
+                        contentDescription = stringResource(R.string.cd_game_cover, game.name),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -149,7 +159,11 @@ fun GameDetailScreen(
                     contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                 )
                 InfoBadge(
-                    text = if (game.isInstalled) "Installed" else "Not installed",
+                    text = if (game.isInstalled) {
+                        stringResource(R.string.detail_installed)
+                    } else {
+                        stringResource(R.string.detail_not_installed)
+                    },
                     containerColor = if (game.isInstalled) {
                         MaterialTheme.colorScheme.primaryContainer
                     } else {
@@ -173,16 +187,22 @@ fun GameDetailScreen(
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     InfoRow(
-                        label = "Playtime",
+                        label = stringResource(R.string.detail_playtime),
                         value = formatPlaytime(game.playtimeHours),
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    InfoRow(label = "Source", value = game.sourceName)
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    InfoRow(label = "Platform", value = game.platformName)
+                    InfoRow(
+                        label = stringResource(R.string.detail_source),
+                        value = game.sourceName,
+                    )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     InfoRow(
-                        label = "Install directory",
+                        label = stringResource(R.string.detail_platform),
+                        value = game.platformName,
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    InfoRow(
+                        label = stringResource(R.string.detail_install_directory),
                         value = installDirectory,
                         selectable = true,
                         useSmallMonospace = game.installDir
@@ -195,12 +215,13 @@ fun GameDetailScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Game ID: ${game.id}",
+                text = stringResource(R.string.detail_game_id, game.id),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(24.dp))
+            }
         }
     }
 }

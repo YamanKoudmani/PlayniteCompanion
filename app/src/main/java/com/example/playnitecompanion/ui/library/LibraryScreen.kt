@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -26,7 +27,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.example.playnitecompanion.R
 import com.example.playnitecompanion.domain.SortOrder
 import com.example.playnitecompanion.ui.LibraryUiState
 
@@ -36,6 +39,7 @@ fun LibraryScreen(
     state: LibraryUiState,
     coverUrlFor: (String) -> String?,
     onRefresh: () -> Unit,
+    onOpenStats: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenGame: (String) -> Unit,
     onQueryChange: (String) -> Unit,
@@ -53,7 +57,7 @@ fun LibraryScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Playnite Companion") },
+                title = { Text(stringResource(R.string.library_title)) },
                 actions = {
                     IconButton(
                         onClick = onRandomPick,
@@ -61,19 +65,25 @@ fun LibraryScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.PlayArrow,
-                            contentDescription = "Pick a random game",
+                            contentDescription = stringResource(R.string.cd_random_game),
                         )
                     }
                     IconButton(onClick = onRefresh) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
-                            contentDescription = "Refresh library",
+                            contentDescription = stringResource(R.string.cd_refresh_library),
+                        )
+                    }
+                    IconButton(onClick = onOpenStats) {
+                        Icon(
+                            imageVector = Icons.Default.Info,
+                            contentDescription = stringResource(R.string.cd_library_statistics),
                         )
                     }
                     IconButton(onClick = onOpenSettings) {
                         Icon(
                             imageVector = Icons.Default.Settings,
-                            contentDescription = "Settings",
+                            contentDescription = stringResource(R.string.cd_settings),
                         )
                     }
                 },

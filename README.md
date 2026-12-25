@@ -10,9 +10,11 @@ An Android app (Kotlin, Jetpack Compose, Material 3) that browses a Playnite gam
 - Opens a game detail screen with cover, source, platform, installed state, install directory, playtime, and game ID.
 - Marks favorites, persisted locally, and filters to favorites only.
 - Picks a random game from the currently filtered list.
+- Opens a Library statistics screen with totals, installed and played percentages, average playtime, a breakdown by source, and the most-played games.
 - Keeps the last successfully fetched library on disk as an offline fallback and shows when cached data is being displayed.
 - Lets you change the bridge address in Settings, test the connection with a game count, and reset to the default address.
 - Remembers the server address, grid/list preference, and favorites across launches.
+- Uses Android string resources throughout the UI and adapts content widths for tablets and landscape screens.
 
 ## Requirements
 
@@ -27,10 +29,13 @@ From the project root on Windows:
 ```powershell
 .\gradlew.bat :app:assembleDebug
 .\gradlew.bat :app:testDebugUnitTest
+.\gradlew.bat :app:compileDebugAndroidTestKotlin
 .\gradlew.bat :app:lintDebug
 ```
 
-The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. The unit suite currently has 60 JVM tests covering the data layer, cache, URL handling, filtering, sorting, statistics, and playtime formatting.
+The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. The unit suite currently has 71 JVM tests covering the data layer, server-scoped cache, URL handling, filtering, sorting, statistics, and playtime formatting. There are also 11 instrumented Compose UI tests for the library and statistics screens under `app/src/androidTest`; they compile with `compileDebugAndroidTestKotlin` and run on a connected device or emulator with `./gradlew :app:connectedDebugAndroidTest`.
+
+A GitHub Actions workflow at `.github/workflows/android.yml` runs the unit tests, lint, and debug build on pushes and pull requests once the repository is hosted on GitHub.
 
 ## First run
 
@@ -81,6 +86,9 @@ Returns the cover image for the game with the matching `Id`. The app loads it wi
 - Playnite reports `Playtime` in seconds. The app stores the raw value as `playtimeSeconds` and exposes `playtimeHours` by dividing by 3600. For example SMITE's `7599780` seconds displays as about `2,111 h`.
 - `isInstalled` is derived from a non-blank `InstallDirectory`.
 - `Platforms` is treated as a list of zero or more platforms and is joined for display.
+- The offline cache stores the normalized server URL alongside the games. Switching to a different bridge never shows another server's cached library, while cache files written before this field existed are still accepted as a legacy fallback.
+- Fetching, JSON parsing, and cache reads and writes run on `Dispatchers.IO`.
+- The client was verified against a live bridge serving 1,658 games in this shape, including JPEG cover responses from `/game-cover/{id}`.
 
 ## Architecture
 
@@ -99,11 +107,15 @@ The app uses a single-activity Compose setup with manual dependency injection th
 | `domain/LibraryFilters.kt` | Pure filtering, sorting, option lists, playtime formatting |
 | `domain/LibraryStats.kt` | Pure aggregate statistics |
 | `ui/LibraryViewModel.kt`, `ui/LibraryUiState.kt` | Unidirectional state for all screens |
-| `ui/PlayniteApp.kt` | Navigation between library, detail, and settings |
+| `ui/PlayniteApp.kt` | Navigation between library, detail, settings, and statistics |
 | `ui/library/` | Library screen, search, filters, banners, grid and list layouts |
 | `ui/detail/GameDetailScreen.kt` | Game detail screen |
 | `ui/settings/SettingsScreen.kt` | Server address settings and connection test |
+| `ui/stats/StatsScreen.kt` | Library statistics and most-played breakdown |
+| `res/values/strings.xml` | All user-facing UI strings and plurals |
 | `ui/theme/` | Material 3 theme, typography, and colors |
+| `src/test/`, `src/androidTest/` | JVM unit tests and instrumented Compose UI tests |
+| `.github/workflows/android.yml` | CI for unit tests, lint, and debug build |
 
 ### State flow
 
@@ -112,6 +124,7 @@ The app uses a single-activity Compose setup with manual dependency injection th
 3. A successful fetch replaces the list, updates the cache, and clears the offline flag.
 4. A failed fetch keeps any games already on screen and shows a dismissible error banner, or falls back to the cached library when nothing is loaded yet.
 5. Filter, search, sort, favorites-only, and view-mode changes recompute the visible list and stats locally.
+6. The statistics screen renders the same `LibraryStats` snapshot, and tapping a most-played game opens its detail screen.
 
 ## Status against the roadmap
 
@@ -120,20 +133,22 @@ Completed or substantially implemented:
 - Foundation cleanup: obsolete Compose compiler option removed, deprecated `Divider` usage removed, stale mock assets deleted, reference export moved into test resources, project initialized as a git repository.
 - Data accuracy: seconds-to-hours conversion, installed derivation, unknown source/platform fallbacks, model and full-fixture parsing tests.
 - Reliability: timeouts, explicit HTTP status handling, friendly error mapping, loading/empty/error states, retry, pull-to-refresh, ViewModel state, applied custom theme.
-- Library browsing: search, filters, sorting, grid/list toggle, stats header, offline banner, favorites, random picker, detail screen.
-- Configuration and offline: settings screen with validation and connection test, DataStore persistence, JSON-file offline cache.
+- Library browsing: search, filters, sorting, grid/list toggle, stats header, offline banner, favorites, random picker, detail screen, statistics screen.
+- Configuration and offline: settings screen with validation and connection test, DataStore persistence, server-scoped JSON offline cache, legacy cache compatibility.
+- Polish and quality: all UI text in Android string resources with plurals, responsive max-width layouts for detail, settings, and statistics, 71 unit tests, 11 instrumented Compose UI tests, Android lint, and a GitHub Actions workflow.
 
 Not yet done or deliberately deferred:
 
 - Automatic server discovery (mDNS/NSD) so the app can find the bridge without manual address entry. This needs the bridge to advertise a service.
 - Remote launch, wake-on-LAN, and server-side actions. These need new endpoints on the bridge.
-- A shared token or other auth between phone and bridge, and a network security config limiting cleartext traffic beyond the LAN use case.
+- A shared token or other auth between phone and bridge, and tighter network security for cleartext traffic.
 - Room for the offline cache. A single JSON file was chosen instead to avoid adding a code-generation plugin for one small cached list.
-- Renaming the placeholder `com.example.playnitecompanion` package, full string-resource extraction and localization, a release build configuration, CI, and Compose UI/instrumentation tests.
+- Renaming the placeholder `com.example.playnitecompanion` package and application ID. This changes the installed app identity, so it needs a chosen name and a reinstall.
+- Translations beyond the default English strings, release signing and a release build configuration, and executing the instrumented UI tests on a device or emulator as part of CI.
 
 ## Implementation choices worth knowing
 
 - Dependencies were added for Navigation Compose, Lifecycle ViewModel Compose, Lifecycle Runtime Compose, DataStore Preferences, Material Icons Core, Ktor MockEngine, and kotlinx-coroutines-test.
-- The cache lives at `filesDir/games-cache.json` and writes atomically via a temp file.
+- The cache lives at `filesDir/games-cache.json`, writes atomically via a temp file, and records the normalized server URL that produced it.
 - The default server address remains `http://192.168.1.222:9999` for compatibility with the original setup and can be changed in Settings.
 - `targetSdk` remains 35. Android lint suggests newer dependency versions and target SDK 36; those were left unchanged to keep this pass focused on application behavior.

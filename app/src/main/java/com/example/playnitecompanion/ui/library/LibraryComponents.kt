@@ -50,11 +50,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.example.playnitecompanion.R
 import com.example.playnitecompanion.data.model.Game
 import com.example.playnitecompanion.domain.LibraryFilter
 import com.example.playnitecompanion.domain.LibraryStats
@@ -77,7 +79,7 @@ internal fun LibrarySearchField(
             .fillMaxWidth()
             .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 4.dp),
         singleLine = true,
-        placeholder = { Text("Search games") },
+        placeholder = { Text(stringResource(R.string.library_search_placeholder)) },
         leadingIcon = {
             Icon(
                 imageVector = Icons.Default.Search,
@@ -89,7 +91,7 @@ internal fun LibrarySearchField(
                 IconButton(onClick = { onQueryChange("") }) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Clear search",
+                        contentDescription = stringResource(R.string.cd_clear_search),
                     )
                 }
             }
@@ -132,43 +134,56 @@ internal fun LibraryFilterRow(
         FilterChip(
             selected = filter.installedOnly,
             onClick = { onInstalledOnlyChange(!filter.installedOnly) },
-            label = { Text("Installed") },
+            label = { Text(stringResource(R.string.library_installed)) },
         )
         FilterChip(
             selected = filter.favoritesOnly,
             onClick = { onFavoritesOnlyChange(!filter.favoritesOnly) },
-            label = { Text("Favorites") },
+            label = { Text(stringResource(R.string.library_filter_favorites)) },
         )
+        val allSourcesLabel = stringResource(R.string.library_all_sources)
         MenuFilterChip(
-            label = filter.source ?: "Source",
+            label = filter.source ?: stringResource(R.string.library_filter_source),
             selected = filter.source != null,
             options = listOf<String?>(null) + availableSources,
-            optionLabel = { option -> option ?: "All sources" },
+            optionLabel = { option -> option ?: allSourcesLabel },
             isOptionSelected = { option -> option == filter.source },
             onOptionSelected = onSourceChange,
         )
+        val allPlatformsLabel = stringResource(R.string.library_all_platforms)
         MenuFilterChip(
-            label = filter.platform ?: "Platform",
+            label = filter.platform ?: stringResource(R.string.library_filter_platform),
             selected = filter.platform != null,
             options = listOf<String?>(null) + availablePlatforms,
-            optionLabel = { option -> option ?: "All platforms" },
+            optionLabel = { option -> option ?: allPlatformsLabel },
             isOptionSelected = { option -> option == filter.platform },
             onOptionSelected = onPlatformChange,
         )
+        val sortLabels = mapOf(
+            SortOrder.NAME_ASC to sortOrderLabel(SortOrder.NAME_ASC),
+            SortOrder.PLAYTIME_DESC to sortOrderLabel(SortOrder.PLAYTIME_DESC),
+            SortOrder.SOURCE_ASC to sortOrderLabel(SortOrder.SOURCE_ASC),
+        )
         MenuFilterChip(
-            label = filter.sort.label,
+            label = sortLabels.getValue(filter.sort),
             selected = true,
             options = SortOrder.entries,
-            optionLabel = { sort -> sort.label },
+            optionLabel = { sort -> sortLabels.getValue(sort) },
             isOptionSelected = { sort -> sort == filter.sort },
             onOptionSelected = onSortChange,
         )
         TextButton(onClick = onToggleViewMode) {
-            Text(if (gridView) "List" else "Grid")
+            Text(
+                if (gridView) {
+                    stringResource(R.string.library_view_list)
+                } else {
+                    stringResource(R.string.library_view_grid)
+                },
+            )
         }
         if (hasActiveFilters) {
             TextButton(onClick = onClearFilters) {
-                Text("Clear")
+                Text(stringResource(R.string.library_clear))
             }
         }
     }
@@ -230,7 +245,12 @@ internal fun LibraryStatsHeader(
     modifier: Modifier = Modifier,
 ) {
     Text(
-        text = "${formatCount(stats.totalGames)} games  •  ${formatCount(stats.installedGames)} installed  •  ${formatPlaytime(stats.totalPlaytimeHours)} played in total",
+        text = stringResource(
+            R.string.library_stats_header,
+            formatCount(stats.totalGames),
+            formatCount(stats.installedGames),
+            formatPlaytime(stats.totalPlaytimeHours),
+        ),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier
@@ -264,12 +284,12 @@ internal fun OfflineLibraryBanner(
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
             Text(
-                text = "Offline - showing your saved library",
+                text = stringResource(R.string.library_offline_title),
                 style = MaterialTheme.typography.titleSmall,
             )
             if (formattedLastUpdated != null) {
                 Text(
-                    text = "Last updated $formattedLastUpdated",
+                    text = stringResource(R.string.library_last_updated, formattedLastUpdated),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f),
                 )
@@ -322,7 +342,7 @@ internal fun LibraryErrorBanner(
                         contentColor = MaterialTheme.colorScheme.onErrorContainer,
                     ),
                 ) {
-                    Text("Dismiss")
+                    Text(stringResource(R.string.library_dismiss))
                 }
                 TextButton(
                     onClick = onRetry,
@@ -330,7 +350,7 @@ internal fun LibraryErrorBanner(
                         contentColor = MaterialTheme.colorScheme.onErrorContainer,
                     ),
                 ) {
-                    Text("Retry")
+                    Text(stringResource(R.string.library_retry))
                 }
             }
         }
@@ -350,13 +370,13 @@ internal fun NoMatchingGames(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            text = "No games match your filters.",
+            text = stringResource(R.string.library_no_matches),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
         TextButton(onClick = onClearFilters) {
-            Text("Clear filters")
+            Text(stringResource(R.string.library_clear_filters))
         }
     }
 }
@@ -375,7 +395,7 @@ internal fun LibraryLoadingState(modifier: Modifier = Modifier) {
         ) {
             CircularProgressIndicator()
             Text(
-                text = "Loading your library...",
+                text = stringResource(R.string.library_loading),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -413,7 +433,7 @@ internal fun LibraryErrorState(
                 textAlign = TextAlign.Center,
             )
             Button(onClick = onRetry) {
-                Text("Retry")
+                Text(stringResource(R.string.library_retry))
             }
         }
     }
@@ -435,13 +455,13 @@ internal fun LibraryEmptyState(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = "No games in your library yet.",
+                text = stringResource(R.string.library_empty),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
             Button(onClick = onRefresh) {
-                Text("Refresh")
+                Text(stringResource(R.string.library_refresh))
             }
         }
     }
@@ -470,7 +490,7 @@ internal fun GameGridCard(
                 if (coverUrl != null) {
                     AsyncImage(
                         model = coverUrl,
-                        contentDescription = "${game.name} cover",
+                        contentDescription = stringResource(R.string.cd_game_cover, game.name),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -503,7 +523,11 @@ internal fun GameGridCard(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "${game.sourceName}  •  ${formatPlaytime(game.playtimeHours)}",
+                    text = stringResource(
+                        R.string.library_game_source_playtime,
+                        game.sourceName,
+                        formatPlaytime(game.playtimeHours),
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -543,7 +567,7 @@ internal fun GameListRow(
                 if (coverUrl != null) {
                     AsyncImage(
                         model = coverUrl,
-                        contentDescription = "${game.name} cover",
+                        contentDescription = stringResource(R.string.cd_game_cover, game.name),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -565,7 +589,11 @@ internal fun GameListRow(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "${game.sourceName}  •  ${game.platformName}",
+                    text = stringResource(
+                        R.string.library_game_source_platform,
+                        game.sourceName,
+                        game.platformName,
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -573,7 +601,10 @@ internal fun GameListRow(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "${formatPlaytime(game.playtimeHours)} played",
+                    text = stringResource(
+                        R.string.library_playtime_played,
+                        formatPlaytime(game.playtimeHours),
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -587,7 +618,7 @@ internal fun GameListRow(
                         shape = RoundedCornerShape(6.dp),
                     ) {
                         Text(
-                            text = "Installed",
+                            text = stringResource(R.string.library_installed),
                             style = MaterialTheme.typography.labelSmall,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                         )
@@ -599,9 +630,9 @@ internal fun GameListRow(
                 Icon(
                     imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                     contentDescription = if (isFavorite) {
-                        "Remove ${game.name} from favorites"
+                        stringResource(R.string.remove_favorite, game.name)
                     } else {
-                        "Add ${game.name} to favorites"
+                        stringResource(R.string.add_favorite, game.name)
                     },
                     tint = if (isFavorite) {
                         MaterialTheme.colorScheme.error
@@ -651,9 +682,9 @@ private fun FavoriteIconButton(
                 Icon(
                     imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                     contentDescription = if (isFavorite) {
-                        "Remove $gameName from favorites"
+                        stringResource(R.string.remove_favorite, gameName)
                     } else {
-                        "Add $gameName to favorites"
+                        stringResource(R.string.add_favorite, gameName)
                     },
                     tint = if (isFavorite) {
                         MaterialTheme.colorScheme.error
@@ -667,5 +698,16 @@ private fun FavoriteIconButton(
     }
 }
 
+@Composable
+private fun sortOrderLabel(sort: SortOrder): String = stringResource(
+    when (sort) {
+        SortOrder.NAME_ASC -> R.string.sort_name_asc
+        SortOrder.PLAYTIME_DESC -> R.string.sort_most_played
+        SortOrder.SOURCE_ASC -> R.string.sort_source
+    },
+)
+
+@Composable
 private fun firstLetterOf(name: String): String =
-    name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+    name.trim().firstOrNull()?.uppercaseChar()?.toString()
+        ?: stringResource(R.string.library_cover_fallback_letter)
