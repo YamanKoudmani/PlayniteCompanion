@@ -14,7 +14,7 @@ The Windows installer embeds the bridge payload. Run it on the PC that has Playn
 
 ## What the app does
 
-- Guided, swipeable first-run setup wizard with four visual pages: welcome, a clear PC bridge installation page with numbered steps and a one-click installer name, automatic PC discovery with manual fallback, and pairing. Primary action buttons are large branded gradient buttons.
+- Guided, swipeable first-run setup wizard with four visual pages: welcome, a clear PC bridge installation page with numbered steps and a one-click installer name, automatic PC discovery with manual fallback, and pairing. Primary action buttons are large branded gradient buttons. The PC bridge page includes clickable **Download Playnite** and **Open GitHub bridge page** links plus a copyable repository address.
 - LAN auto-discovery of the PC via UDP broadcast, with manual address entry as a fallback.
 - Easy pairing: enter the current 6-digit code shown in Playnite and the app stores a persistent access token.
 - Library browsing as an adaptive cover grid or detailed list, with search and filters for source, platform, genre, tag, installed state, played state, and favorites, plus sorting by name, playtime, or source.

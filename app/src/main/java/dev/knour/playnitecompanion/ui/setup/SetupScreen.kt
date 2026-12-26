@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -53,6 +54,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -68,6 +71,8 @@ import dev.knour.playnitecompanion.ui.components.BrandLogo
 import kotlinx.coroutines.launch
 
 private const val PAGE_COUNT = 4
+private const val PLAYNITE_DOWNLOAD_URL = "https://playnite.link/"
+private const val BRIDGE_GITHUB_URL = "https://github.com/YamanKoudmani/PlayniteCompanion"
 private const val PAGE_PC = 1
 private const val PAGE_FIND = 2
 private const val PAGE_PAIR = 3
@@ -224,10 +229,17 @@ private fun PreparePcPage() {
             title = stringResource(R.string.auth_setup_pc_title),
             subtitle = stringResource(R.string.auth_setup_pc_subtitle),
         )
+        val uriHandler = LocalUriHandler.current
         Spacer(modifier = Modifier.height(24.dp))
         NumberedStepCard(
             number = 1,
             text = stringResource(R.string.auth_setup_pc_check_1),
+            action = {
+                BridgeLinkButton(
+                    text = stringResource(R.string.auth_setup_get_playnite),
+                    onClick = { uriHandler.openUri(PLAYNITE_DOWNLOAD_URL) },
+                )
+            },
         )
         Spacer(modifier = Modifier.height(12.dp))
         NumberedStepCard(
@@ -235,6 +247,21 @@ private fun PreparePcPage() {
             text = stringResource(R.string.auth_setup_pc_check_2),
             subtitle = stringResource(R.string.auth_setup_pc_check_2_hint),
             highlighted = true,
+            action = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    BridgeLinkButton(
+                        text = stringResource(R.string.auth_setup_get_bridge),
+                        onClick = { uriHandler.openUri(BRIDGE_GITHUB_URL) },
+                    )
+                    SelectionContainer {
+                        Text(
+                            text = stringResource(R.string.auth_setup_bridge_repo),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                        )
+                    }
+                }
+            },
         )
         Spacer(modifier = Modifier.height(12.dp))
         NumberedStepCard(
@@ -566,6 +593,7 @@ private fun NumberedStepCard(
     text: String,
     subtitle: String? = null,
     highlighted: Boolean = false,
+    action: (@Composable () -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(18.dp)
     Surface(
@@ -634,8 +662,30 @@ private fun NumberedStepCard(
                         },
                     )
                 }
+                if (action != null) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    action()
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun BridgeLinkButton(
+    text: String,
+    onClick: () -> Unit,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        shape = RoundedCornerShape(14.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
 

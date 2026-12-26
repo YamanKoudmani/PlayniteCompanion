@@ -14,12 +14,12 @@
 
     <string name="auth_setup_pc_title">Install the PC bridge</string>
     <string name="auth_setup_pc_subtitle">One quick step on your PC.</string>
-    <string name="auth_setup_pc_check_1">Open Playnite on your PC</string>
-    <string name="auth_setup_pc_check_2">Double-click the Playnite Companion Bridge installer</string>
-    <string name="auth_setup_pc_check_2_hint">It installs the bridge into Playnite and restarts Playnite for you.</string>
+    <string name="auth_setup_pc_check_1">Install and open Playnite on your PC</string>\n    <string name="auth_setup_get_playnite">Download Playnite</string>
+    <string name="auth_setup_pc_check_2">Get the Playnite Companion Bridge from GitHub</string>
+    <string name="auth_setup_pc_check_2_hint">Download and run the one-click installer. It adds the bridge to Playnite and restarts Playnite for you.</string>\n    <string name="auth_setup_get_bridge">Open GitHub bridge page</string>\n    <string name="auth_setup_bridge_repo">github.com/YamanKoudmani/PlayniteCompanion</string>
     <string name="auth_setup_pc_check_3">Keep your phone and PC on the same Wi-Fi</string>
     <string name="auth_setup_pc_installer_title">One-click installer</string>
-    <string name="auth_setup_pc_installer_body">Run PlayniteCompanionBridge-Setup.exe from the app files. It appears in the notification area when finished; then return here.</string>
+    <string name="auth_setup_pc_installer_body">On the GitHub page, download PlayniteCompanionBridge-Setup.exe, run it once on your PC, then come back here and tap Find my PC.</string>
     <string name="auth_setup_next_find">Find my PC</string>
 
     <string name="auth_setup_find_title">Find your PC</string>
