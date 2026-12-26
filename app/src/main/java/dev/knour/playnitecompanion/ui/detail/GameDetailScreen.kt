@@ -24,7 +24,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -54,6 +53,19 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.knour.playnitecompanion.ui.theme.BrandTeal
+import dev.knour.playnitecompanion.ui.theme.BrandIndigo
+import dev.knour.playnitecompanion.ui.theme.BrandBlue
+import dev.knour.playnitecompanion.ui.components.BrandLogo
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.shadow
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.clickable
 import coil.compose.AsyncImage
 import dev.knour.playnitecompanion.R
 import dev.knour.playnitecompanion.data.model.Game
@@ -350,24 +362,10 @@ private fun RemoteActionsCard(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Button(
-                onClick = onLaunch,
+            PlayOnPcButton(
                 enabled = actionsEnabled && isInstalled,
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Default.PlayArrow,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = stringResource(R.string.detail2_action_play),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+                onClick = onLaunch,
+            )
 
             if (!isInstalled) {
                 Text(
@@ -387,6 +385,81 @@ private fun RemoteActionsCard(
                 actionState = actionState,
                 onDismissAction = onDismissAction,
             )
+        }
+    }
+}
+
+@Composable
+private fun PlayOnPcButton(
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(24.dp)
+    val brush = if (enabled) {
+        Brush.horizontalGradient(listOf(BrandIndigo, BrandBlue, BrandTeal))
+    } else {
+        SolidColor(MaterialTheme.colorScheme.surfaceVariant)
+    }
+    val contentColor = if (enabled) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(74.dp)
+            .shadow(if (enabled) 10.dp else 0.dp, shape, clip = false)
+            .clip(shape)
+            .background(brush)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) { }
+            .padding(horizontal = 18.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = if (enabled) Color.White else MaterialTheme.colorScheme.surface,
+                modifier = Modifier.size(50.dp),
+            ) {
+                BrandLogo(
+                    modifier = Modifier
+                        .padding(5.dp)
+                        .fillMaxSize(),
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.detail2_action_play),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = contentColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = stringResource(
+                        if (enabled) {
+                            R.string.detail2_play_subtitle_ready
+                        } else {
+                            R.string.detail2_play_subtitle_not_installed
+                        }
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = contentColor.copy(alpha = 0.86f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (enabled) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(26.dp),
+                )
+            }
         }
     }
 }

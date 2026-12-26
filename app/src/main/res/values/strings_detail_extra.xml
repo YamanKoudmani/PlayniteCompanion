@@ -8,6 +8,8 @@
     <string name="detail2_unknown">Unknown</string>
     <string name="detail2_remote_actions">Remote actions</string>
     <string name="detail2_action_play">Play on PC</string>
+    <string name="detail2_play_subtitle_ready">Launch on your gaming PC</string>
+    <string name="detail2_play_subtitle_not_installed">Not installed on your PC</string>
     <string name="detail2_remote_actions_help">Playnite must be running on your PC. If your PC is asleep and a MAC address is saved, the app will try Wake-on-LAN first.</string>
     <string name="detail2_dismiss">Dismiss</string>
     <string name="detail2_retry">Retry</string>

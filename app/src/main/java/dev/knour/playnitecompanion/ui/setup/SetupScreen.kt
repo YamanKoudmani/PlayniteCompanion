@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -64,6 +63,8 @@ import dev.knour.playnitecompanion.R
 import dev.knour.playnitecompanion.data.ServerUrl
 import dev.knour.playnitecompanion.data.model.DiscoveredServer
 import dev.knour.playnitecompanion.ui.SetupUiState
+import dev.knour.playnitecompanion.ui.components.BrandActionButton
+import dev.knour.playnitecompanion.ui.components.BrandLogo
 import kotlinx.coroutines.launch
 
 private const val PAGE_COUNT = 4
@@ -181,20 +182,10 @@ private fun WelcomePage() {
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                modifier = Modifier
-                    .size(112.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Default.PlayArrow,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(56.dp),
-                )
-            }
+            BrandLogo(
+                modifier = Modifier.size(148.dp),
+                contentDescription = stringResource(R.string.auth_setup_logo_cd),
+            )
             Spacer(modifier = Modifier.height(24.dp))
             Text(
                 text = stringResource(R.string.auth_setup_welcome_title),
@@ -234,20 +225,56 @@ private fun PreparePcPage() {
             subtitle = stringResource(R.string.auth_setup_pc_subtitle),
         )
         Spacer(modifier = Modifier.height(24.dp))
-        ChecklistItem(
-            icon = Icons.Default.PlayArrow,
+        NumberedStepCard(
+            number = 1,
             text = stringResource(R.string.auth_setup_pc_check_1),
         )
         Spacer(modifier = Modifier.height(12.dp))
-        ChecklistItem(
-            icon = Icons.Default.Settings,
+        NumberedStepCard(
+            number = 2,
             text = stringResource(R.string.auth_setup_pc_check_2),
+            subtitle = stringResource(R.string.auth_setup_pc_check_2_hint),
+            highlighted = true,
         )
         Spacer(modifier = Modifier.height(12.dp))
-        ChecklistItem(
-            icon = Icons.Default.CheckCircle,
+        NumberedStepCard(
+            number = 3,
             text = stringResource(R.string.auth_setup_pc_check_3),
         )
+        Spacer(modifier = Modifier.height(22.dp))
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CheckCircle,
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.auth_setup_pc_installer_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.auth_setup_pc_installer_body),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
     }
 }
 
@@ -534,30 +561,80 @@ private fun StepHeader(
 }
 
 @Composable
-private fun ChecklistItem(
-    icon: ImageVector,
+private fun NumberedStepCard(
+    number: Int,
     text: String,
+    subtitle: String? = null,
+    highlighted: Boolean = false,
 ) {
+    val shape = RoundedCornerShape(18.dp)
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = shape,
+        color = if (highlighted) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        },
+        contentColor = if (highlighted) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        },
+        tonalElevation = if (highlighted) 0.dp else 1.dp,
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp),
-            )
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodyLarge,
-            )
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (highlighted) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.secondaryContainer
+                        }
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = number.toString(),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = if (highlighted) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onSecondaryContainer
+                    },
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = if (highlighted) FontWeight.SemiBold else FontWeight.Medium,
+                )
+                if (subtitle != null) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (highlighted) {
+                            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    )
+                }
+            }
         }
     }
 }
@@ -579,7 +656,7 @@ private fun BottomControls(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 14.dp),
+                .padding(horizontal = 24.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
@@ -608,39 +685,57 @@ private fun BottomControls(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (currentPage > 0) {
-                    TextButton(onClick = onBack) {
-                        Text(stringResource(R.string.auth_setup_back))
+                    TextButton(
+                        onClick = onBack,
+                        modifier = Modifier.height(68.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.auth_setup_back),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
                     }
                 }
-                Spacer(modifier = Modifier.weight(1f))
+                val actionModifier = Modifier.weight(1f)
                 when (currentPage) {
-                    0 -> Button(onClick = onNext) {
-                        Text(stringResource(R.string.auth_setup_get_started))
-                    }
-                    PAGE_FIND -> Button(onClick = onNext, enabled = canContinueFromFind) {
-                        Text(stringResource(R.string.auth_setup_next))
-                    }
-                    PAGE_PAIR -> Button(onClick = onPair, enabled = canPair && !isPairing) {
-                        if (isPairing) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                strokeWidth = 2.dp,
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(stringResource(R.string.auth_setup_pairing))
+                    0 -> BrandActionButton(
+                        text = stringResource(R.string.auth_setup_get_started),
+                        onClick = onNext,
+                        modifier = actionModifier,
+                    )
+                    PAGE_PC -> BrandActionButton(
+                        text = stringResource(R.string.auth_setup_next_find),
+                        onClick = onNext,
+                        modifier = actionModifier,
+                    )
+                    PAGE_FIND -> BrandActionButton(
+                        text = stringResource(R.string.auth_setup_next),
+                        onClick = onNext,
+                        modifier = actionModifier,
+                        enabled = canContinueFromFind,
+                    )
+                    PAGE_PAIR -> BrandActionButton(
+                        text = if (isPairing) {
+                            stringResource(R.string.auth_setup_pairing)
                         } else {
-                            Text(stringResource(R.string.auth_setup_pair))
-                        }
-                    }
-                    else -> Button(onClick = onNext) {
-                        Text(stringResource(R.string.auth_setup_next))
-                    }
+                            stringResource(R.string.auth_setup_pair)
+                        },
+                        onClick = onPair,
+                        modifier = actionModifier,
+                        enabled = canPair,
+                        loading = isPairing,
+                    )
+                    else -> BrandActionButton(
+                        text = stringResource(R.string.auth_setup_next),
+                        onClick = onNext,
+                        modifier = actionModifier,
+                    )
                 }
             }
         }

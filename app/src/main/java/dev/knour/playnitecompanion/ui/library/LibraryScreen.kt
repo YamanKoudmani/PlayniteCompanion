@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import dev.knour.playnitecompanion.R
 import dev.knour.playnitecompanion.domain.SortOrder
 import dev.knour.playnitecompanion.ui.LibraryUiState
+import dev.knour.playnitecompanion.ui.components.BrandLogo
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,6 +64,13 @@ fun LibraryScreen(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.library_title)) },
+                navigationIcon = {
+                    BrandLogo(
+                        modifier = Modifier
+                            .padding(start = 12.dp, end = 4.dp)
+                            .size(34.dp),
+                    )
+                },
                 actions = {
                     IconButton(
                         onClick = onRandomPick,

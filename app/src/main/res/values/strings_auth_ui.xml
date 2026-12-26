@@ -7,15 +7,20 @@
     <string name="auth_setup_next">Next</string>
     <string name="auth_setup_step_progress">Step %1$d of %2$d</string>
     <string name="auth_setup_swipe_hint">Swipe or tap Get started</string>
+    <string name="auth_setup_logo_cd">Playnite Companion logo</string>
 
     <string name="auth_setup_welcome_title">Playnite, in your pocket.</string>
     <string name="auth_setup_welcome_body">Your PC game library, right on your phone.</string>
 
-    <string name="auth_setup_pc_title">Prep your PC</string>
-    <string name="auth_setup_pc_subtitle">Three quick checks before we connect.</string>
-    <string name="auth_setup_pc_check_1">Playnite is running</string>
-    <string name="auth_setup_pc_check_2">MiniServer bridge is installed</string>
-    <string name="auth_setup_pc_check_3">Phone and PC are on the same Wi-Fi</string>
+    <string name="auth_setup_pc_title">Install the PC bridge</string>
+    <string name="auth_setup_pc_subtitle">One quick step on your PC.</string>
+    <string name="auth_setup_pc_check_1">Open Playnite on your PC</string>
+    <string name="auth_setup_pc_check_2">Double-click the Playnite Companion Bridge installer</string>
+    <string name="auth_setup_pc_check_2_hint">It installs the bridge into Playnite and restarts Playnite for you.</string>
+    <string name="auth_setup_pc_check_3">Keep your phone and PC on the same Wi-Fi</string>
+    <string name="auth_setup_pc_installer_title">One-click installer</string>
+    <string name="auth_setup_pc_installer_body">Run PlayniteCompanionBridge-Setup.exe from the app files. It appears in the notification area when finished; then return here.</string>
+    <string name="auth_setup_next_find">Find my PC</string>
 
     <string name="auth_setup_find_title">Find your PC</string>
     <string name="auth_setup_find_subtitle">We\'ll look for Playnite on your Wi-Fi.</string>
@@ -29,7 +34,7 @@
     <string name="auth_setup_server_error">Enter an address such as http://192.168.1.222:9999</string>
 
     <string name="auth_setup_pair_title">Pair this phone</string>
-    <string name="auth_setup_pair_subtitle">Open Playnite on your PC and enter the 6-digit code from the notification or MiniServer settings.</string>
+    <string name="auth_setup_pair_subtitle">Open Playnite on your PC and enter the 6-digit code shown by the Playnite Companion Bridge notification.</string>
     <string name="auth_setup_pairing_code">Pairing code</string>
     <string name="auth_setup_pairing_code_placeholder">000000</string>
     <string name="auth_setup_pair_note">The code changes each time Playnite restarts.</string>

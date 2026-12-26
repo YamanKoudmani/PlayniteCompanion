@@ -2,10 +2,13 @@ package dev.knour.playnitecompanion.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
+// Playnite Companion brand palette shared by the logo, theme, and primary actions.
+val BrandIndigo = Color(0xFF5B4BDB)
+val BrandViolet = Color(0xFF6A5AE0)
+val BrandBlue = Color(0xFF4F7DF3)
+val BrandTeal = Color(0xFF14B8C8)
+val BrandAmber = Color(0xFFFFC15E)
 
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+val BrandIndigoLight = Color(0xFFC6BFFF)
+val BrandTealLight = Color(0xFF7CE6EC)
+val BrandBlueLight = Color(0xFFAECBFF)

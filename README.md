@@ -1,10 +1,10 @@
 # Playnite Companion
 
-An Android app (Kotlin, Jetpack Compose, Material 3) that browses and controls a Playnite game library from a phone on the same local network. The companion bridge is a Playnite plugin called MiniServer. Its source lives outside this repository at `C:\Users\knour\Documents\MiniServer\mini_server`.
+An Android app (Kotlin, Jetpack Compose, Material 3) that browses and controls a Playnite game library from a phone on the same local network. The companion bridge is a Playnite plugin called **Playnite Companion Bridge** (the internal source folder remains `C:\Users\knour\Documents\MiniServer\mini_server` for compatibility).
 
 ## What the app does
 
-- Guided, swipeable first-run setup wizard with four visual pages: welcome, a PC prep checklist, automatic PC discovery with manual fallback, and pairing.
+- Guided, swipeable first-run setup wizard with four visual pages: welcome, a clear PC bridge installation page with numbered steps and a one-click installer name, automatic PC discovery with manual fallback, and pairing. Primary action buttons are large branded gradient buttons.
 - LAN auto-discovery of the PC via UDP broadcast, with manual address entry as a fallback.
 - Easy pairing: enter the current 6-digit code shown in Playnite and the app stores a persistent access token.
 - Library browsing as an adaptive cover grid or detailed list, with search and filters for source, platform, genre, tag, installed state, played state, and favorites, plus sorting by name, playtime, or source.
@@ -20,12 +20,16 @@ An Android app (Kotlin, Jetpack Compose, Material 3) that browses and controls a
 
 The app identity is `dev.knour.playnitecompanion` (application ID and package). Installing it is a fresh app identity compared with the earlier `com.example` build.
 
+### Brand and visual identity
+
+The custom mark is an open white **C** ring around a rounded play prism with a warm amber pairing spark, set on an indigo-to-teal gradient squircle. It is used for the adaptive app icon and monochrome launcher icon, the onboarding welcome page, the library top bar, the Settings About card, and inside the large branded Play on PC button. The wizard primary buttons use a large 68dp indigo-blue-teal gradient action style. The Material 3 theme uses the same brand palette by default (`dynamicColor` is opt-in).
+
 ## Requirements
 
 - JDK 17
 - Android SDK with compileSdk 36 (minSdk 26, targetSdk 35)
 - Gradle wrapper 8.13 (bundled), Android Gradle Plugin 8.13.1, Kotlin 2.2.21
-- Playnite on Windows with the updated MiniServer plugin loaded
+- Playnite on Windows with the **Playnite Companion Bridge** plugin loaded
 
 ## Build and test
 
@@ -45,13 +49,14 @@ A GitHub Actions workflow at `.github/workflows/android.yml` runs unit tests, li
 ## First run
 
 1. Make sure the phone and PC are on the same Wi-Fi network.
-2. Start Playnite on the PC. The MiniServer bridge starts with it on TCP port 9999 and listens for discovery on UDP port 9998. Allow Playnite through Windows Firewall on private networks for both ports.
-3. Install the new APK and open it. The setup wizard opens because this is a new app identity. Swipe through the four pages or use the bottom Next button: welcome, PC prep checklist, find your PC, then pair.
+2. Start Playnite on the PC. The Playnite Companion Bridge starts with it on TCP port 9999 and listens for discovery on UDP port 9998. Allow Playnite through Windows Firewall on private networks for both ports.
+3. Install the new APK and open it. The setup wizard opens because this is a new app identity. Swipe through the four pages or use the large bottom action button: welcome, install the PC bridge, find your PC, then pair.
+4. If the bridge is not installed yet, the second page explains it in three numbered steps. On the PC, double-click `PlayniteCompanionBridge-Setup.exe` from the `dist` folder. It installs the bridge into Playnite, cleans up the old development override when possible, and restarts Playnite automatically. Then tap **Find my PC**.
 4. Tap **Scan network** to find the PC automatically, or enter its address manually (default `http://192.168.1.222:9999`).
-5. Read the pairing code shown in the Playnite notification ("Playnite Companion pairing code: ...") or in Playnite under Settings / Extensions / MiniServer. Enter it and tap **Pair & connect**.
+5. Read the pairing code shown in the Playnite notification ("Playnite Companion Bridge pairing code: ...") or in Playnite under Settings / Extensions / Playnite Companion Bridge. Enter it and tap **Pair & connect**.
 6. The library loads. Later, use **Settings** to test the connection, pair a new device or change servers, or disconnect.
 
-Pairing codes change every time Playnite starts. Already paired phones keep their saved token. To pair a new phone, open the current code from the Playnite notification or MiniServer settings.
+Pairing codes change every time Playnite starts. Already paired phones keep their saved token. To pair a new phone, open the current code from the Playnite notification or Playnite Companion Bridge settings.
 
 ### Wake-on-LAN
 
@@ -61,7 +66,7 @@ Wake-on-LAN requires the PC BIOS and network adapter to allow wake-on-LAN and th
 
 The app keeps one JSON snapshot per server address under `filesDir/games-cache/`. Switching back to a previously used server shows its saved snapshot immediately while refreshing. Legacy single-file cache entries from earlier builds are accepted as a fallback.
 
-## Server contract (MiniServer v2.0)
+## Server contract (Playnite Companion Bridge v2.0)
 
 Base URL: `http://<pc>:9999`. All endpoints except `/health`, `/pair`, and UDP discovery require `Authorization: Bearer <token>`. The cover endpoint also accepts `?token=<token>` so image loaders can fetch covers.
 
@@ -113,13 +118,16 @@ The Android client sends to both 255.255.255.255 and each interface's IPv4 broad
 
 ## Bridge source and deployment
 
-- Source: `C:\Users\knour\Documents\MiniServer\mini_server`
+- Source: `C:\Users\knour\Documents\MiniServer\mini_server` (internal folder name kept; manifest name is **Playnite Companion Bridge**, version 2.0)
+- One-click Windows installer: `dist\PlayniteCompanionBridge-Setup.exe` (source in `installer\PlayniteCompanionBridgeInstaller.cs`). It embeds the bridge payload, detects an already-running bridge, stops Playnite, installs the extension into `%APPDATA%\Playnite\Extensions\PlayniteCompanionBridge`, removes our old development-extension override from Playnite config when possible, and starts Playnite again. `--force --silent` are supported for unattended verification.
+- Standard Playnite package: `dist\PlayniteCompanionBridge.pext` (zip with `extension.yaml` at the root) for installing from Playnite's extension UI.
+- Installed copy on this PC: `%APPDATA%\Playnite\Extensions\PlayniteCompanionBridge`. The installer was run and Playnite restarted; health checks passed and Playnite loaded the plugin as **Playnite Companion Bridge** version 2.0.
 - Main plugin: `mini_server.cs` (C# Playnite GenericPlugin using EmbedIO 3.5.2, .NET Framework 4.6.2)
 - Settings view: `mini_serverSettings.cs` and `mini_serverSettingsView.xaml` show the current pairing code, instructions, and API address.
 - Playnite loads the output directly from `bin\Debug` via the development extension entry in Playnite's `config.json`.
 - Previous plugin files are backed up in `mini_server\backup_v1\`.
 - Build with Visual Studio Build Tools MSBuild (`/p:Configuration=Debug`). If Playnite is running, `bin\Debug\mini_server.dll` is locked: compile succeeds into `obj\Debug`, then close Playnite, copy `obj\Debug\mini_server.dll` to `bin\Debug\mini_server.dll`, and start Playnite again. The lead already performed this deployment for the current build.
-- The persistent access token is stored in the plugin user data folder as `companion_token.txt`. The 6-digit pairing code is regenerated each Playnite start and shown in a Playnite notification and the MiniServer settings view.
+- The persistent access token is stored in the plugin user data folder as `companion_token.txt`. The 6-digit pairing code is regenerated each Playnite start and shown in a Playnite notification and the Playnite Companion Bridge settings view.
 
 ## Data notes from the live library
 
@@ -151,7 +159,10 @@ The app uses a single-activity Compose setup with manual dependency injection th
 | `domain/LibraryStats.kt` | Pure aggregate statistics |
 | `ui/LibraryUiState.kt`, `LibraryViewModel.kt` | Unidirectional state, onboarding/pairing state, detail loading, action states, auto-retry, Wake-on-LAN flow |
 | `ui/PlayniteApp.kt` | Navigation between setup, library, detail, statistics, and settings |
-| `ui/setup/SetupScreen.kt` | Swipeable four-page onboarding wizard with discovery and pairing |
+| `ui/setup/SetupScreen.kt` | Swipeable four-page onboarding wizard with numbered one-click bridge install instructions, discovery, and pairing |
+| `ui/components/BrandComponents.kt` | Brand logo composable and large gradient action button |
+| `res/drawable/ic_logo_mark.xml`, `ic_launcher_foreground.xml`, `ic_launcher_background.xml` | Custom vector brand mark and adaptive launcher icon |
+| `installer/`, `dist/` | One-click Playnite Companion Bridge setup executable and `.pext` package |
 | `ui/settings/SettingsScreen.kt` | Connection status, health test, pairing info, change server, disconnect |
 | `ui/library/` | Library screen, search, filters, Wake PC error recovery, grid/list layouts |
 | `ui/detail/GameDetailScreen.kt` | Rich detail view with gated Play on PC action |
@@ -173,7 +184,7 @@ The app uses a single-activity Compose setup with manual dependency injection th
 
 Implemented in this pass:
 
-1. Guided swipeable first-run setup wizard with discovery, manual address, pairing, and concise visual steps.
+1. Guided swipeable first-run setup wizard with clear numbered one-click bridge install instructions, discovery, manual address, and pairing.
 2. Wake-on-LAN from the phone plus a gated Play on PC action. Remote install was removed from the app and bridge.
 3. Package and application ID renamed to `dev.knour.playnitecompanion` (version 2.0, fresh app identity).
 4. UDP broadcast auto-discovery with manual fallback.
