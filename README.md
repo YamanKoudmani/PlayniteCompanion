@@ -2,6 +2,16 @@
 
 An Android app (Kotlin, Jetpack Compose, Material 3) that browses and controls a Playnite game library from a phone on the same local network. The companion bridge is a Playnite plugin called **Playnite Companion Bridge** (the internal source folder remains `C:\Users\knour\Documents\MiniServer\mini_server` for compatibility).
 
+## Download the bridge installer
+
+The bridge installer is published on GitHub Releases.
+
+- **Windows one-click installer:** [PlayniteCompanionBridge-Setup.exe](https://github.com/YamanKoudmani/PlayniteCompanion/releases/latest/download/PlayniteCompanionBridge-Setup.exe)
+- **Playnite extension package:** [PlayniteCompanionBridge.pext](https://github.com/YamanKoudmani/PlayniteCompanion/releases/latest/download/PlayniteCompanionBridge.pext)
+- **All releases:** [github.com/YamanKoudmani/PlayniteCompanion/releases](https://github.com/YamanKoudmani/PlayniteCompanion/releases)
+
+The Windows installer embeds the bridge payload. Run it on the PC that has Playnite installed; it installs the bridge, stops Playnite during setup, cleans up the old development override when possible, and restarts Playnite automatically.
+
 ## What the app does
 
 - Guided, swipeable first-run setup wizard with four visual pages: welcome, a clear PC bridge installation page with numbered steps and a one-click installer name, automatic PC discovery with manual fallback, and pairing. Primary action buttons are large branded gradient buttons.
@@ -51,10 +61,10 @@ A GitHub Actions workflow at `.github/workflows/android.yml` runs unit tests, li
 1. Make sure the phone and PC are on the same Wi-Fi network.
 2. Start Playnite on the PC. The Playnite Companion Bridge starts with it on TCP port 9999 and listens for discovery on UDP port 9998. Allow Playnite through Windows Firewall on private networks for both ports.
 3. Install the new APK and open it. The setup wizard opens because this is a new app identity. Swipe through the four pages or use the large bottom action button: welcome, install the PC bridge, find your PC, then pair.
-4. If the bridge is not installed yet, the second page explains it in three numbered steps. On the PC, double-click `PlayniteCompanionBridge-Setup.exe` from the `dist` folder. It installs the bridge into Playnite, cleans up the old development override when possible, and restarts Playnite automatically. Then tap **Find my PC**.
-4. Tap **Scan network** to find the PC automatically, or enter its address manually (default `http://192.168.1.222:9999`).
-5. Read the pairing code shown in the Playnite notification ("Playnite Companion Bridge pairing code: ...") or in Playnite under Settings / Extensions / Playnite Companion Bridge. Enter it and tap **Pair & connect**.
-6. The library loads. Later, use **Settings** to test the connection, pair a new device or change servers, or disconnect.
+4. If the bridge is not installed yet, the second page explains it in three numbered steps. On the PC, download and run [PlayniteCompanionBridge-Setup.exe](https://github.com/YamanKoudmani/PlayniteCompanion/releases/latest/download/PlayniteCompanionBridge-Setup.exe). It installs the bridge into Playnite, cleans up the old development override when possible, and restarts Playnite automatically. Then tap **Find my PC**.
+5. Tap **Scan network** to find the PC automatically, or enter its address manually (default `http://192.168.1.222:9999`).
+6. Read the pairing code shown in the Playnite notification ("Playnite Companion Bridge pairing code: ...") or in Playnite under Settings / Extensions / Playnite Companion Bridge. Enter it and tap **Pair & connect**.
+7. The library loads. Later, use **Settings** to test the connection, pair a new device or change servers, or disconnect.
 
 Pairing codes change every time Playnite starts. Already paired phones keep their saved token. To pair a new phone, open the current code from the Playnite notification or Playnite Companion Bridge settings.
 
@@ -119,7 +129,7 @@ The Android client sends to both 255.255.255.255 and each interface's IPv4 broad
 ## Bridge source and deployment
 
 - Source: `C:\Users\knour\Documents\MiniServer\mini_server` (internal folder name kept; manifest name is **Playnite Companion Bridge**, version 2.0)
-- One-click Windows installer: `dist\PlayniteCompanionBridge-Setup.exe` (source in `installer\PlayniteCompanionBridgeInstaller.cs`). It embeds the bridge payload, detects an already-running bridge, stops Playnite, installs the extension into `%APPDATA%\Playnite\Extensions\PlayniteCompanionBridge`, removes our old development-extension override from Playnite config when possible, and starts Playnite again. `--force --silent` are supported for unattended verification.
+- One-click Windows installer: [PlayniteCompanionBridge-Setup.exe](https://github.com/YamanKoudmani/PlayniteCompanion/releases/latest/download/PlayniteCompanionBridge-Setup.exe) from the [latest release](https://github.com/YamanKoudmani/PlayniteCompanion/releases/latest) (local copy in `dist\PlayniteCompanionBridge-Setup.exe`, source in `installer\PlayniteCompanionBridgeInstaller.cs`). It embeds the bridge payload, detects an already-running bridge, stops Playnite, installs the extension into `%APPDATA%\Playnite\Extensions\PlayniteCompanionBridge`, removes our old development-extension override from Playnite config when possible, and starts Playnite again. `--force --silent` are supported for unattended verification.
 - Standard Playnite package: `dist\PlayniteCompanionBridge.pext` (zip with `extension.yaml` at the root) for installing from Playnite's extension UI.
 - Installed copy on this PC: `%APPDATA%\Playnite\Extensions\PlayniteCompanionBridge`. The installer was run and Playnite restarted; health checks passed and Playnite loaded the plugin as **Playnite Companion Bridge** version 2.0.
 - Main plugin: `mini_server.cs` (C# Playnite GenericPlugin using EmbedIO 3.5.2, .NET Framework 4.6.2)
