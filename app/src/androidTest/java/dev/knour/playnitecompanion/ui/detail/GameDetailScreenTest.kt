@@ -25,6 +25,8 @@ class GameDetailScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
 
+    private val installHint = "This game is not installed on your PC. Install it in Playnite or your game launcher first."
+
     private fun game(installed: Boolean) = Game(
         id = "hades",
         name = "Hades",
@@ -36,7 +38,7 @@ class GameDetailScreenTest {
     )
 
     @Test
-    fun uninstalledGameDisablesPlayAndEnablesInstall() {
+    fun uninstalledGameDisablesPlayAndOffersNoInstallButton() {
         composeRule.setContent {
             PlayniteCompanionTheme {
                 GameDetailScreen(
@@ -49,21 +51,20 @@ class GameDetailScreenTest {
                     onToggleFavorite = {},
                     onRetryDetail = {},
                     onLaunch = {},
-                    onInstall = {},
                     onDismissAction = {},
                 )
             }
         }
 
         composeRule.onNodeWithText("Play on PC").performScrollTo().assertIsNotEnabled()
-        composeRule.onNodeWithText("Install on PC").performScrollTo().assertIsEnabled()
-        composeRule.onNodeWithText("This game is not installed on your PC. Use Install on PC first.")
+        composeRule.onNodeWithText("Install on PC").assertDoesNotExist()
+        composeRule.onNodeWithText(installHint)
             .performScrollTo()
             .assertIsDisplayed()
     }
 
     @Test
-    fun installedGameEnablesPlayAndDisablesInstall() {
+    fun installedGameEnablesPlayAndOffersNoInstallButton() {
         var launches = 0
         composeRule.setContent {
             PlayniteCompanionTheme {
@@ -77,7 +78,6 @@ class GameDetailScreenTest {
                     onToggleFavorite = {},
                     onRetryDetail = {},
                     onLaunch = { launches++ },
-                    onInstall = {},
                     onDismissAction = {},
                 )
             }
@@ -87,9 +87,8 @@ class GameDetailScreenTest {
             .performScrollTo()
             .assertIsEnabled()
             .performClick()
-        composeRule.onNodeWithText("Install on PC").performScrollTo().assertIsNotEnabled()
-        composeRule.onNodeWithText("This game is not installed on your PC. Use Install on PC first.")
-            .assertDoesNotExist()
+        composeRule.onNodeWithText("Install on PC").assertDoesNotExist()
+        composeRule.onNodeWithText(installHint).assertDoesNotExist()
         assertEquals(1, launches)
     }
 }

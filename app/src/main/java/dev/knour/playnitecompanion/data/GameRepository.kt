@@ -75,9 +75,6 @@ class GameRepository(
     suspend fun launchGame(serverUrl: String, token: String, gameId: String): Result<ActionResponse> =
         action { api.launchGame(serverUrl, token, gameId) }
 
-    suspend fun installGame(serverUrl: String, token: String, gameId: String): Result<ActionResponse> =
-        action { api.installGame(serverUrl, token, gameId) }
-
     suspend fun getInfo(serverUrl: String, token: String): Result<ServerInfo> =
         action { api.getInfo(serverUrl, token) }
 

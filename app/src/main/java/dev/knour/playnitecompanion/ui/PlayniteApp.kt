@@ -129,7 +129,6 @@ fun PlayniteApp(viewModel: LibraryViewModel) {
                     onToggleFavorite = { viewModel.toggleFavorite(game.id) },
                     onRetryDetail = { viewModel.loadGameDetail(game.id) },
                     onLaunch = { viewModel.launchGame(game.id) },
-                    onInstall = { viewModel.installGame(game.id) },
                     onDismissAction = viewModel::dismissAction,
                 )
             }
@@ -169,7 +168,6 @@ fun PlayniteApp(viewModel: LibraryViewModel) {
                 onBack = { navController.popBackStack() },
                 onServerUrlChange = viewModel::onSetupServerUrlChange,
                 onPairingCodeChange = viewModel::onSetupPairingCodeChange,
-                onDeviceNameChange = viewModel::onSetupDeviceNameChange,
                 onDiscover = viewModel::discoverServers,
                 onSelectServer = viewModel::onSetupSelectServer,
                 onPair = viewModel::pairAndConnect,

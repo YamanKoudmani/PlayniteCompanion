@@ -1,34 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Setup / onboarding screen -->
-    <string name="auth_setup_title">Set up Playnite Companion</string>
+    <!-- Setup / onboarding wizard -->
+    <string name="auth_setup_title">Set up Playnite</string>
     <string name="auth_setup_back">Back</string>
-    <string name="auth_setup_intro_title">Let\'s connect this phone to Playnite on your PC.</string>
-    <string name="auth_setup_intro_body">Playnite Companion shows your Playnite library on this phone over your local Wi-Fi network.</string>
+    <string name="auth_setup_get_started">Get started</string>
+    <string name="auth_setup_next">Next</string>
+    <string name="auth_setup_step_progress">Step %1$d of %2$d</string>
+    <string name="auth_setup_swipe_hint">Swipe or tap Get started</string>
 
-    <string name="auth_setup_step_pc_title">On your PC</string>
-    <string name="auth_setup_step_pc_1">Make sure Playnite is running on your PC.</string>
-    <string name="auth_setup_step_pc_2">Install the MiniServer bridge plugin in Playnite.</string>
-    <string name="auth_setup_step_pc_3">Keep your phone and PC on the same Wi-Fi network.</string>
+    <string name="auth_setup_welcome_title">Playnite, in your pocket.</string>
+    <string name="auth_setup_welcome_body">Your PC game library, right on your phone.</string>
 
-    <string name="auth_setup_step_find_title">Find your PC</string>
+    <string name="auth_setup_pc_title">Prep your PC</string>
+    <string name="auth_setup_pc_subtitle">Three quick checks before we connect.</string>
+    <string name="auth_setup_pc_check_1">Playnite is running</string>
+    <string name="auth_setup_pc_check_2">MiniServer bridge is installed</string>
+    <string name="auth_setup_pc_check_3">Phone and PC are on the same Wi-Fi</string>
+
+    <string name="auth_setup_find_title">Find your PC</string>
+    <string name="auth_setup_find_subtitle">We\'ll look for Playnite on your Wi-Fi.</string>
     <string name="auth_setup_scan">Scan network</string>
-    <string name="auth_setup_scanning">Looking for your PC...</string>
-    <string name="auth_setup_not_found">No PC found automatically. Check Wi-Fi or enter the address below.</string>
+    <string name="auth_setup_scanning">Scanning...</string>
+    <string name="auth_setup_not_found">No PC found. Check Wi-Fi or enter the address manually.</string>
+    <string name="auth_setup_enter_manually">Enter address manually</string>
+    <string name="auth_setup_hide_manual">Hide manual address</string>
     <string name="auth_setup_server_address">Server address</string>
     <string name="auth_setup_server_placeholder">http://192.168.1.222:9999</string>
     <string name="auth_setup_server_error">Enter an address such as http://192.168.1.222:9999</string>
-    <string name="auth_setup_server_selected">Selected server</string>
 
-    <string name="auth_setup_step_pair_title">Pair this phone</string>
-    <string name="auth_setup_pair_explanation">On your PC, open Playnite. The pairing code is shown in the Playnite Companion notification and in Extensions -&gt; MiniServer settings.</string>
+    <string name="auth_setup_pair_title">Pair this phone</string>
+    <string name="auth_setup_pair_subtitle">Open Playnite on your PC and enter the 6-digit code from the notification or MiniServer settings.</string>
     <string name="auth_setup_pairing_code">Pairing code</string>
-    <string name="auth_setup_pairing_code_placeholder">6-digit code</string>
-    <string name="auth_setup_device_name">Device name (optional)</string>
-    <string name="auth_setup_device_name_placeholder">e.g. My Pixel</string>
+    <string name="auth_setup_pairing_code_placeholder">000000</string>
+    <string name="auth_setup_pair_note">The code changes each time Playnite restarts.</string>
     <string name="auth_setup_pair">Pair &amp; connect</string>
     <string name="auth_setup_pairing">Pairing...</string>
-    <string name="auth_setup_pair_note">Pairing stores a secure token on this phone. You only need to do this once.</string>
 
     <!-- Settings screen -->
     <string name="auth_settings_title">Settings</string>

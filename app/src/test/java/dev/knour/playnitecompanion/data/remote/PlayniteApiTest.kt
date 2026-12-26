@@ -712,34 +712,6 @@ class PlayniteApiTest {
         }
     }
 
-    @Test
-    fun installGame_postsToInstallEndpointWithAuthorizationAndParsesActionResponse() = runTest {
-        var requestedUrl: String? = null
-        var requestedMethod: HttpMethod? = null
-        var authorizationHeader: String? = null
-        val api = apiWith(
-            MockEngine { request ->
-                requestedUrl = request.url.toString()
-                requestedMethod = request.method
-                authorizationHeader = request.headers[HttpHeaders.Authorization]
-                respond(
-                    content = """{"Success":false,"Message":"Install failed"}""",
-                    status = HttpStatusCode.OK,
-                    headers = jsonHeaders(),
-                )
-            }
-        )
-
-        api.use {
-            val response = api.installGame("192.168.1.222:9999/", "token", "celeste-1")
-
-            assertEquals("http://192.168.1.222:9999/install/celeste-1", requestedUrl)
-            assertEquals(HttpMethod.Post, requestedMethod)
-            assertEquals("Bearer token", authorizationHeader)
-            assertFalse(response.success)
-            assertEquals("Install failed", response.message)
-        }
-    }
 
     @Test
     fun getInfo_getsInfoEndpointWithAuthorizationAndParsesServerInfo() = runTest {

@@ -1,19 +1,21 @@
 package dev.knour.playnitecompanion.ui.setup
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,33 +23,53 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.knour.playnitecompanion.R
 import dev.knour.playnitecompanion.data.ServerUrl
 import dev.knour.playnitecompanion.data.model.DiscoveredServer
 import dev.knour.playnitecompanion.ui.SetupUiState
+import kotlinx.coroutines.launch
+
+private const val PAGE_COUNT = 4
+private const val PAGE_PC = 1
+private const val PAGE_FIND = 2
+private const val PAGE_PAIR = 3
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,14 +79,28 @@ fun SetupScreen(
     onBack: () -> Unit,
     onServerUrlChange: (String) -> Unit,
     onPairingCodeChange: (String) -> Unit,
-    onDeviceNameChange: (String) -> Unit,
     onDiscover: () -> Unit,
     onSelectServer: (DiscoveredServer) -> Unit,
     onPair: () -> Unit,
 ) {
-    val normalizedServerUrl = ServerUrl.normalize(state.serverUrl)
-    val showServerError = state.serverUrl.isNotBlank() && normalizedServerUrl == null
-    val canPair = !state.isPairing && normalizedServerUrl != null && state.pairingCode.isNotBlank()
+    val pagerState = rememberPagerState(pageCount = { PAGE_COUNT })
+    val coroutineScope = rememberCoroutineScope()
+    var showManual by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(pagerState.currentPage) {
+        if (pagerState.currentPage == PAGE_FIND && !state.discoveredOnce && !state.isDiscovering) {
+            onDiscover()
+        }
+    }
+    LaunchedEffect(state.discoveredOnce, state.isDiscovering, state.discoveredServers.size) {
+        if (state.discoveredOnce && !state.isDiscovering && state.discoveredServers.isEmpty()) {
+            showManual = true
+        }
+    }
+
+    val normalizedUrl = ServerUrl.normalize(state.serverUrl)
+    val canContinueFromFind = normalizedUrl != null
+    val canPair = normalizedUrl != null && state.pairingCode.isNotBlank() && !state.isPairing
 
     Scaffold(
         topBar = {
@@ -83,315 +119,529 @@ fun SetupScreen(
             )
         },
     ) { innerPadding ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentAlignment = Alignment.TopCenter,
+                .padding(innerPadding)
+                .imePadding(),
         ) {
-            Column(
+            HorizontalPager(
+                state = pagerState,
                 modifier = Modifier
-                    .widthIn(max = 640.dp)
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                    .weight(1f),
+            ) { page ->
+                when (page) {
+                    0 -> WelcomePage()
+                    PAGE_PC -> PreparePcPage()
+                    PAGE_FIND -> FindPcPage(
+                        state = state,
+                        showManual = showManual,
+                        onToggleManual = { showManual = !showManual },
+                        onDiscover = onDiscover,
+                        onServerUrlChange = onServerUrlChange,
+                        onSelectServer = { server ->
+                            onSelectServer(server)
+                            coroutineScope.launch { pagerState.animateScrollToPage(PAGE_PAIR) }
+                        },
+                    )
+                    else -> PairPage(
+                        state = state,
+                        onPairingCodeChange = onPairingCodeChange,
+                    )
+                }
+            }
+            BottomControls(
+                currentPage = pagerState.currentPage,
+                canContinueFromFind = canContinueFromFind,
+                canPair = canPair,
+                isPairing = state.isPairing,
+                onBack = {
+                    coroutineScope.launch {
+                        pagerState.animateScrollToPage((pagerState.currentPage - 1).coerceAtLeast(0))
+                    }
+                },
+                onNext = {
+                    coroutineScope.launch {
+                        pagerState.animateScrollToPage((pagerState.currentPage + 1).coerceAtMost(PAGE_COUNT - 1))
+                    }
+                },
+                onPair = onPair,
+            )
+        }
+    }
+}
+
+@Composable
+private fun WelcomePage() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                modifier = Modifier
+                    .size(112.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center,
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = stringResource(R.string.auth_setup_intro_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = stringResource(R.string.auth_setup_intro_body),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Default.PlayArrow,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(56.dp),
+                )
+            }
+            Spacer(modifier = Modifier.height(24.dp))
+            Text(
+                text = stringResource(R.string.auth_setup_welcome_title),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.auth_setup_welcome_body),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+            Text(
+                text = stringResource(R.string.auth_setup_swipe_hint),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
 
-                SetupStepCard(
-                    step = 1,
-                    title = stringResource(R.string.auth_setup_step_pc_title),
-                ) {
-                    BulletRow(text = stringResource(R.string.auth_setup_step_pc_1))
-                    BulletRow(text = stringResource(R.string.auth_setup_step_pc_2))
-                    BulletRow(text = stringResource(R.string.auth_setup_step_pc_3))
-                }
+@Composable
+private fun PreparePcPage() {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+    ) {
+        StepHeader(
+            icon = Icons.Default.Settings,
+            title = stringResource(R.string.auth_setup_pc_title),
+            subtitle = stringResource(R.string.auth_setup_pc_subtitle),
+        )
+        Spacer(modifier = Modifier.height(24.dp))
+        ChecklistItem(
+            icon = Icons.Default.PlayArrow,
+            text = stringResource(R.string.auth_setup_pc_check_1),
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        ChecklistItem(
+            icon = Icons.Default.Settings,
+            text = stringResource(R.string.auth_setup_pc_check_2),
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        ChecklistItem(
+            icon = Icons.Default.CheckCircle,
+            text = stringResource(R.string.auth_setup_pc_check_3),
+        )
+    }
+}
 
-                SetupStepCard(
-                    step = 2,
-                    title = stringResource(R.string.auth_setup_step_find_title),
+@Composable
+private fun FindPcPage(
+    state: SetupUiState,
+    showManual: Boolean,
+    onToggleManual: () -> Unit,
+    onDiscover: () -> Unit,
+    onServerUrlChange: (String) -> Unit,
+    onSelectServer: (DiscoveredServer) -> Unit,
+) {
+    val invalidAddress = state.serverUrl.isNotBlank() && ServerUrl.normalize(state.serverUrl) == null
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+    ) {
+        StepHeader(
+            icon = Icons.Default.Search,
+            title = stringResource(R.string.auth_setup_find_title),
+            subtitle = stringResource(R.string.auth_setup_find_subtitle),
+        )
+        Spacer(modifier = Modifier.height(20.dp))
+        OutlinedButton(
+            onClick = onDiscover,
+            enabled = !state.isDiscovering,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            shape = RoundedCornerShape(16.dp),
+        ) {
+            if (state.isDiscovering) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(stringResource(R.string.auth_setup_scanning))
+            } else {
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(stringResource(R.string.auth_setup_scan))
+            }
+        }
+
+        if (state.discoveredServers.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(16.dp))
+            state.discoveredServers.forEach { server ->
+                val selected = ServerUrl.normalize(state.serverUrl) == server.baseUrl
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 10.dp)
+                        .clickable { onSelectServer(server) },
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (selected) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerLow
+                        },
+                    ),
                 ) {
-                    OutlinedButton(
-                        onClick = onDiscover,
-                        enabled = !state.isDiscovering,
-                        modifier = Modifier.fillMaxWidth(),
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Search,
+                            imageVector = if (selected) Icons.Default.CheckCircle else Icons.Default.Settings,
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp),
+                            tint = if (selected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = stringResource(R.string.auth_setup_scan))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = server.displayName,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
+                            )
+                            Text(
+                                text = server.baseUrl,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            )
+                        }
                     }
+                }
+            }
+        } else if (state.discoveredOnce && !state.isDiscovering) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = stringResource(R.string.auth_setup_not_found),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
 
-                    if (state.isDiscovering) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
+        Spacer(modifier = Modifier.height(12.dp))
+        if (!showManual) {
+            TextButton(onClick = onToggleManual) {
+                Text(stringResource(R.string.auth_setup_enter_manually))
+            }
+        } else {
+            OutlinedTextField(
+                value = state.serverUrl,
+                onValueChange = onServerUrlChange,
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                label = { Text(stringResource(R.string.auth_setup_server_address)) },
+                placeholder = { Text(stringResource(R.string.auth_setup_server_placeholder)) },
+                isError = invalidAddress,
+                supportingText = if (invalidAddress) {
+                    {
+                        Text(stringResource(R.string.auth_setup_server_error))
+                    }
+                } else {
+                    null
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            )
+            TextButton(onClick = onToggleManual) {
+                Text(stringResource(R.string.auth_setup_hide_manual))
+            }
+        }
+    }
+}
+
+@Composable
+private fun PairPage(
+    state: SetupUiState,
+    onPairingCodeChange: (String) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(72.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Default.CheckCircle,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(36.dp),
+            )
+        }
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            text = stringResource(R.string.auth_setup_pair_title),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = stringResource(R.string.auth_setup_pair_subtitle),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(modifier = Modifier.height(24.dp))
+        OutlinedTextField(
+            value = state.pairingCode,
+            onValueChange = onPairingCodeChange,
+            modifier = Modifier.fillMaxWidth(0.8f),
+            singleLine = true,
+            textStyle = MaterialTheme.typography.headlineMedium.copy(
+                textAlign = TextAlign.Center,
+                letterSpacing = 8.sp,
+                fontWeight = FontWeight.SemiBold,
+            ),
+            label = {
+                Text(
+                    text = stringResource(R.string.auth_setup_pairing_code),
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center,
+                )
+            },
+            placeholder = {
+                Text(
+                    text = stringResource(R.string.auth_setup_pairing_code_placeholder),
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center,
+                )
+            },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+            shape = RoundedCornerShape(16.dp),
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.auth_setup_pair_note),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        if (state.errorMessage != null) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Warning,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Text(
+                        text = state.errorMessage,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StepHeader(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+) {
+    Box(
+        modifier = Modifier
+            .size(64.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.secondaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.size(32.dp),
+        )
+    }
+    Spacer(modifier = Modifier.height(16.dp))
+    Text(
+        text = title,
+        style = MaterialTheme.typography.headlineSmall,
+        fontWeight = FontWeight.SemiBold,
+    )
+    Spacer(modifier = Modifier.height(4.dp))
+    Text(
+        text = subtitle,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun ChecklistItem(
+    icon: ImageVector,
+    text: String,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(24.dp),
+            )
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+    }
+}
+
+@Composable
+private fun BottomControls(
+    currentPage: Int,
+    canContinueFromFind: Boolean,
+    canPair: Boolean,
+    isPairing: Boolean,
+    onBack: () -> Unit,
+    onNext: () -> Unit,
+    onPair: () -> Unit,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 2.dp,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = stringResource(R.string.auth_setup_step_progress, currentPage + 1, PAGE_COUNT),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                repeat(PAGE_COUNT) { index ->
+                    val selected = index == currentPage
+                    Box(
+                        modifier = Modifier
+                            .size(if (selected) 10.dp else 8.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (selected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.outlineVariant
+                                }
+                            ),
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (currentPage > 0) {
+                    TextButton(onClick = onBack) {
+                        Text(stringResource(R.string.auth_setup_back))
+                    }
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                when (currentPage) {
+                    0 -> Button(onClick = onNext) {
+                        Text(stringResource(R.string.auth_setup_get_started))
+                    }
+                    PAGE_FIND -> Button(onClick = onNext, enabled = canContinueFromFind) {
+                        Text(stringResource(R.string.auth_setup_next))
+                    }
+                    PAGE_PAIR -> Button(onClick = onPair, enabled = canPair && !isPairing) {
+                        if (isPairing) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(18.dp),
                                 strokeWidth = 2.dp,
                             )
-                            Text(
-                                text = stringResource(R.string.auth_setup_scanning),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-
-                    if (state.discoveredServers.isNotEmpty()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            state.discoveredServers.forEach { server ->
-                                DiscoveredServerRow(
-                                    server = server,
-                                    selected = server.baseUrl == normalizedServerUrl,
-                                    onClick = { onSelectServer(server) },
-                                )
-                            }
-                        }
-                    } else if (state.discoveredOnce && !state.isDiscovering) {
-                        Text(
-                            text = stringResource(R.string.auth_setup_not_found),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-
-                    OutlinedTextField(
-                        value = state.serverUrl,
-                        onValueChange = onServerUrlChange,
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        isError = showServerError,
-                        label = { Text(stringResource(R.string.auth_setup_server_address)) },
-                        placeholder = { Text(stringResource(R.string.auth_setup_server_placeholder)) },
-                        supportingText = if (showServerError) {
-                            {
-                                Text(stringResource(R.string.auth_setup_server_error))
-                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(R.string.auth_setup_pairing))
                         } else {
-                            null
-                        },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                    )
-                }
-
-                SetupStepCard(
-                    step = 3,
-                    title = stringResource(R.string.auth_setup_step_pair_title),
-                ) {
-                    Text(
-                        text = stringResource(R.string.auth_setup_pair_explanation),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-
-                    OutlinedTextField(
-                        value = state.pairingCode,
-                        onValueChange = { value ->
-                            onPairingCodeChange(value.filter { ch -> ch.isDigit() }.take(6))
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        label = { Text(stringResource(R.string.auth_setup_pairing_code)) },
-                        placeholder = { Text(stringResource(R.string.auth_setup_pairing_code_placeholder)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                    )
-
-                    OutlinedTextField(
-                        value = state.deviceName,
-                        onValueChange = onDeviceNameChange,
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        label = { Text(stringResource(R.string.auth_setup_device_name)) },
-                        placeholder = { Text(stringResource(R.string.auth_setup_device_name_placeholder)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-                    )
-
-                    val errorMessage = state.errorMessage
-                    if (errorMessage != null) {
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.errorContainer,
-                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                        ) {
-                            Text(
-                                text = errorMessage,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
+                            Text(stringResource(R.string.auth_setup_pair))
                         }
                     }
-
-                    Button(
-                        onClick = onPair,
-                        enabled = canPair,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        if (state.isPairing) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp,
-                                    color = LocalContentColor.current,
-                                )
-                                Text(text = stringResource(R.string.auth_setup_pairing))
-                            }
-                        } else {
-                            Text(text = stringResource(R.string.auth_setup_pair))
-                        }
-                    }
-
-                    Text(
-                        text = stringResource(R.string.auth_setup_pair_note),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SetupStepCard(
-    step: Int,
-    title: String,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Surface(
-                    modifier = Modifier.size(26.dp),
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = step.toString(),
-                            style = MaterialTheme.typography.labelMedium,
-                        )
+                    else -> Button(onClick = onNext) {
+                        Text(stringResource(R.string.auth_setup_next))
                     }
                 }
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-            content()
-        }
-    }
-}
-
-@Composable
-private fun BulletRow(text: String) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(6.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary),
-        )
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-    }
-}
-
-@Composable
-private fun DiscoveredServerRow(
-    server: DiscoveredServer,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    val containerColor = if (selected) {
-        MaterialTheme.colorScheme.primaryContainer
-    } else {
-        MaterialTheme.colorScheme.surface
-    }
-    val contentColor = if (selected) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        color = containerColor,
-        contentColor = contentColor,
-        border = BorderStroke(
-            width = if (selected) 2.dp else 1.dp,
-            color = if (selected) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.outlineVariant
-            },
-        ),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = server.displayName,
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Text(
-                    text = server.baseUrl,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (selected) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                )
-            }
-            if (selected) {
-                Icon(
-                    imageVector = Icons.Default.Check,
-                    contentDescription = stringResource(R.string.auth_setup_server_selected),
-                    modifier = Modifier.size(20.dp),
-                )
             }
         }
     }

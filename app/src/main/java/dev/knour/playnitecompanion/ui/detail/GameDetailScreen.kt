@@ -74,7 +74,6 @@ fun GameDetailScreen(
     onToggleFavorite: () -> Unit,
     onRetryDetail: () -> Unit,
     onLaunch: () -> Unit,
-    onInstall: () -> Unit,
     onDismissAction: () -> Unit,
 ) {
     val loadedDetail = (detailState as? GameDetailUiState.Success)?.detail
@@ -292,7 +291,6 @@ fun GameDetailScreen(
                     actionState = actionState,
                     isInstalled = isInstalled,
                     onLaunch = onLaunch,
-                    onInstall = onInstall,
                     onDismissAction = onDismissAction,
                 )
 
@@ -336,7 +334,6 @@ private fun RemoteActionsCard(
     actionState: GameActionState,
     isInstalled: Boolean,
     onLaunch: () -> Unit,
-    onInstall: () -> Unit,
     onDismissAction: () -> Unit,
 ) {
     val actionsEnabled = actionState !is GameActionState.InProgress
@@ -353,40 +350,23 @@ private fun RemoteActionsCard(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(
+            Button(
+                onClick = onLaunch,
+                enabled = actionsEnabled && isInstalled,
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
             ) {
-                Button(
-                    onClick = onLaunch,
-                    enabled = actionsEnabled && isInstalled,
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.PlayArrow,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.detail2_action_play),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                OutlinedButton(
-                    onClick = onInstall,
-                    enabled = actionsEnabled && !isInstalled,
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.detail2_action_install),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Default.PlayArrow,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = stringResource(R.string.detail2_action_play),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
 
             if (!isInstalled) {

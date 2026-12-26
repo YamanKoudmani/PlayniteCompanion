@@ -4,13 +4,13 @@ An Android app (Kotlin, Jetpack Compose, Material 3) that browses and controls a
 
 ## What the app does
 
-- Guided first-run setup that walks through starting Playnite, finding the PC, and pairing the phone.
+- Guided, swipeable first-run setup wizard with four visual pages: welcome, a PC prep checklist, automatic PC discovery with manual fallback, and pairing.
 - LAN auto-discovery of the PC via UDP broadcast, with manual address entry as a fallback.
 - Easy pairing: enter the current 6-digit code shown in Playnite and the app stores a persistent access token.
 - Library browsing as an adaptive cover grid or detailed list, with search and filters for source, platform, genre, tag, installed state, played state, and favorites, plus sorting by name, playtime, or source.
 - Rich game detail screen with description, genres, tags, developers, publishers, release date, critic/community/user scores, store links, playtime, installed state, install directory, and game ID.
-- Remote actions from the detail screen: Play on PC and Install on PC. Play on PC is enabled only when Playnite reports the game as installed, and Install on PC is disabled once it is installed. A hint explains the next step when a game is not installed.
-- Wake-on-LAN: the PC MAC address is saved during pairing. If the PC is asleep, remote actions and the offline error screen can wake it, wait for the bridge, and continue.
+- Remote action from the detail screen: Play on PC. It is enabled only when Playnite reports the game as installed; uninstalled games show a short hint to install the game in Playnite or the game launcher first. Remote install was intentionally removed from the app.
+- Wake-on-LAN: the PC MAC address is saved during pairing. If the PC is asleep, the Play action and the offline error screen can wake it, wait for the bridge, and continue.
 - Automatic recovery: failed library refreshes retry silently with exponential backoff until the bridge answers again.
 - Per-server offline snapshots: each bridge address keeps its own cached library.
 - Library statistics screen with totals, installed/played percentages, average playtime, source breakdown, and most-played games.
@@ -38,7 +38,7 @@ From the project root on Windows:
 .\gradlew.bat :app:lintDebug
 ```
 
-The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. The JVM suite has 115 tests covering the data layer, per-server cache, URL handling, Ktor API client behavior, auth headers, pairing, health, detail parsing, discovery parsing, Wake-on-LAN packets, filtering, sorting, statistics, and playtime formatting. There are 14 instrumented Compose UI tests under `app/src/androidTest`; they compile and can be run on a connected device or emulator with `./gradlew :app:connectedDebugAndroidTest`.
+The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. The JVM suite has 113 tests covering the data layer, per-server cache, URL handling, Ktor API client behavior, auth headers, pairing, health, detail parsing, discovery parsing, Wake-on-LAN packets, filtering, sorting, statistics, and playtime formatting. There are 16 instrumented Compose UI tests under `app/src/androidTest`; they compile and can be run on a connected device or emulator with `./gradlew :app:connectedDebugAndroidTest`.
 
 A GitHub Actions workflow at `.github/workflows/android.yml` runs unit tests, lint, and the debug build on pushes and pull requests once the repository is hosted on GitHub.
 
@@ -46,7 +46,7 @@ A GitHub Actions workflow at `.github/workflows/android.yml` runs unit tests, li
 
 1. Make sure the phone and PC are on the same Wi-Fi network.
 2. Start Playnite on the PC. The MiniServer bridge starts with it on TCP port 9999 and listens for discovery on UDP port 9998. Allow Playnite through Windows Firewall on private networks for both ports.
-3. Install the new APK and open it. The guided setup screen appears because this is a new app identity.
+3. Install the new APK and open it. The setup wizard opens because this is a new app identity. Swipe through the four pages or use the bottom Next button: welcome, PC prep checklist, find your PC, then pair.
 4. Tap **Scan network** to find the PC automatically, or enter its address manually (default `http://192.168.1.222:9999`).
 5. Read the pairing code shown in the Playnite notification ("Playnite Companion pairing code: ...") or in Playnite under Settings / Extensions / MiniServer. Enter it and tap **Pair & connect**.
 6. The library loads. Later, use **Settings** to test the connection, pair a new device or change servers, or disconnect.
@@ -93,9 +93,9 @@ Returns rich details: `Id`, `Name`, `Description` (HTML tags stripped to plain t
 
 Returns the best available image with the correct `Content-Type` based on the file extension (`image/jpeg`, `image/png`, `image/webp`, `image/x-icon`, etc.). Resolution order: `CoverImage` database path, `BackgroundImage`, largest non-icon image in the game's `library\files\<id>` folder, `Icon`, then for Steam games with a numeric store ID a cached Steam CDN cover download. Missing images return 404; the app shows a letter placeholder for those.
 
-### `POST /launch/{id}` and `POST /install/{id}` (auth)
+### `POST /launch/{id}` (auth)
 
-Ask Playnite to start or install the game. Return `{"Success":true|false,"Message":"..."}`. Launch and install depend on the game's Playnite play/install controllers being available.
+Ask Playnite to start the game. Returns `{"Success":true|false,"Message":"..."}`. Launch depends on the game's Playnite play controller being available. There is no install endpoint; remote install is intentionally outside this app.
 
 ### `GET /search?q=` (auth)
 
@@ -124,7 +124,7 @@ The Android client sends to both 255.255.255.255 and each interface's IPv4 broad
 ## Data notes from the live library
 
 - Playnite reports `Playtime` in seconds. The app exposes `playtimeHours` by dividing by 3600 (SMITE's `7599780` seconds displays as about `2,111 h`).
-- `isInstalled` is derived from a non-blank `InstallDirectory`.
+- The app prefers Playnite's authoritative `IsInstalled` flag from `/games` and `/games/{id}`, falling back to a non-blank `InstallDirectory` only for older payloads or cached data.
 - Playnite's `Game.Source` was blank for 1,652 of 1,658 live games. The bridge now derives the store from `Game.PluginId` mapped to the running Playnite library plugins. Live counts became Steam 761, Epic 605, GOG 228, Steam Family Sharing 31, EA app 28, and Battle.net 6.
 - Platform lists were previously shared by JSON.NET and could serialize as `$circref` objects. The bridge now emits explicit DTO lists, so platform names load correctly for all 1,388 games that have platforms.
 - Genres are populated for about 1,589 games. Playnite tags are currently empty in this library, so the Tag filter chip hides itself automatically.
@@ -141,7 +141,7 @@ The app uses a single-activity Compose setup with manual dependency injection th
 | `data/model/Game.kt`, `GameDetail.kt` | Serializable library/detail models and display helpers |
 | `data/model/ServerModels.kt` | Health, pairing, info, action, discovery models |
 | `data/ServerUrl.kt` | Normalizes user-entered server addresses |
-| `data/remote/PlayniteApi.kt` | Ktor client with bearer auth, health, pair, detail, launch, install, and cover token URLs |
+| `data/remote/PlayniteApi.kt` | Ktor client with bearer auth, health, pair, detail, launch, and cover token URLs |
 | `data/discovery/ServerDiscovery.kt` | UDP broadcast discovery |
 | `data/wol/WakeOnLan.kt` | MAC normalization, magic packet creation, broadcast send |
 | `data/cache/GamesCache.kt` | Per-server atomic JSON snapshots with legacy fallback |
@@ -151,13 +151,13 @@ The app uses a single-activity Compose setup with manual dependency injection th
 | `domain/LibraryStats.kt` | Pure aggregate statistics |
 | `ui/LibraryUiState.kt`, `LibraryViewModel.kt` | Unidirectional state, onboarding/pairing state, detail loading, action states, auto-retry, Wake-on-LAN flow |
 | `ui/PlayniteApp.kt` | Navigation between setup, library, detail, statistics, and settings |
-| `ui/setup/SetupScreen.kt` | Guided onboarding, discovery, and pairing |
+| `ui/setup/SetupScreen.kt` | Swipeable four-page onboarding wizard with discovery and pairing |
 | `ui/settings/SettingsScreen.kt` | Connection status, health test, pairing info, change server, disconnect |
 | `ui/library/` | Library screen, search, filters, Wake PC error recovery, grid/list layouts |
-| `ui/detail/GameDetailScreen.kt` | Rich detail view with remote launch/install actions |
+| `ui/detail/GameDetailScreen.kt` | Rich detail view with gated Play on PC action |
 | `ui/stats/StatsScreen.kt` | Library statistics and most-played breakdown |
 | `res/values/strings*.xml` | All UI strings and plurals across screens |
-| `src/test/`, `src/androidTest/` | 115 JVM unit tests and 16 instrumented Compose UI tests |
+| `src/test/`, `src/androidTest/` | 113 JVM unit tests and 16 instrumented Compose UI tests |
 | `.github/workflows/android.yml` | CI for unit tests, lint, and debug build |
 
 ### State flow
@@ -166,15 +166,15 @@ The app uses a single-activity Compose setup with manual dependency injection th
 2. With onboarding incomplete, the app shows SetupScreen. Discovery and pairing call the bridge and save server URL, token, MAC address, server name, and the completed flag.
 3. Once paired, the cached snapshot for that server URL appears immediately if available, and a fresh authenticated fetch starts.
 4. A successful fetch replaces the list, updates that server's cache, and clears the offline/error state. A failed fetch keeps current games and shows an error banner or cached fallback, then schedules silent retries with exponential backoff (3s up to 30s).
-5. Detail navigation calls `GET /games/{id}` and shows the richer metadata. Launch/install actions warm the PC with Wake-on-LAN if needed, wait for `/health`, then retry the request once.
+5. Detail navigation calls `GET /games/{id}` and shows the richer metadata. Play on PC warms the PC with Wake-on-LAN if needed, waits for `/health`, then retries the launch request once.
 6. Filter, search, sort, favorites, played-only, and view-mode changes recompute the visible list and stats locally.
 
 ## Status against the requested follow-ups
 
 Implemented in this pass:
 
-1. Guided first-run setup screen with discovery, manual address, pairing, and troubleshooting hints.
-2. Wake-on-LAN from the phone plus remote Play on PC and Install on PC actions.
+1. Guided swipeable first-run setup wizard with discovery, manual address, pairing, and concise visual steps.
+2. Wake-on-LAN from the phone plus a gated Play on PC action. Remote install was removed from the app and bridge.
 3. Package and application ID renamed to `dev.knour.playnitecompanion` (version 2.0, fresh app identity).
 4. UDP broadcast auto-discovery with manual fallback.
 5. Enriched game details from `/games/{id}` with description, genres, tags, companies, release date, scores, and links.
@@ -191,7 +191,7 @@ Still open or worth noting:
 
 - The new v2 APK has not yet been installed and exercised on the phone. The bridge API was smoke-tested live; the Android side passed compilation, unit tests, lint, and APK packaging.
 - Wake-on-LAN only works when enabled in the PC BIOS and network adapter and on a network path that forwards broadcast magic packets (wired Ethernet is recommended).
-- Install on PC depends on Playnite having an install controller for the game; some library entries cannot be installed remotely and will return a clear message.
+- Remote install is intentionally not part of the app. Install games through Playnite or the game's store client, then refresh the library.
 - The 44 Epic games with no local art could only be fixed by fetching art from an external source using game titles, which was not done without explicit approval. They show a letter placeholder.
 - Wake-on-LAN wakes the hardware but cannot bypass the Windows sign-in screen. If the PC sleeps while signed in, the session and Playnite keep running and the bridge can answer at the lock screen, but the user still has to unlock Windows to see and play a launched game. If the PC was shut down or signed out, Playnite only starts after login. Options are disabling lock-on-wake while keeping the session alive, or configuring automatic sign-in plus Playnite auto-start (with its security tradeoffs).
 - Translations beyond English, release signing, a tested release build, and running the instrumented tests on a device/CI remain.

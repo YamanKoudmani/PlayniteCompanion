@@ -51,7 +51,7 @@ class LibraryViewModel(
     val uiState: StateFlow<LibraryUiState> = _uiState.asStateFlow()
 
     private val _setupState = MutableStateFlow(
-        SetupUiState(deviceName = Build.MODEL.orEmpty())
+        SetupUiState()
     )
     val setupState: StateFlow<SetupUiState> = _setupState.asStateFlow()
 
@@ -342,11 +342,6 @@ class LibraryViewModel(
         successFallback = "Launch requested.",
     ) { state -> gameRepository.launchGame(state.serverUrl, state.authToken, gameId) }
 
-    fun installGame(gameId: String) = runRemoteAction(
-        progressMessage = "Sending install request to your PC...",
-        successFallback = "Install requested.",
-    ) { state -> gameRepository.installGame(state.serverUrl, state.authToken, gameId) }
-
     private fun runRemoteAction(
         progressMessage: String,
         successFallback: String,
@@ -502,10 +497,6 @@ class LibraryViewModel(
         _setupState.update { it.copy(pairingCode = value.filter(Char::isDigit).take(6), errorMessage = null) }
     }
 
-    fun onSetupDeviceNameChange(value: String) {
-        _setupState.update { it.copy(deviceName = value) }
-    }
-
     fun onSetupSelectServer(server: DiscoveredServer) {
         _setupState.update { it.copy(serverUrl = server.baseUrl, errorMessage = null) }
     }
@@ -522,11 +513,7 @@ class LibraryViewModel(
                     discoveredServers = servers,
                     discoveredOnce = true,
                     serverUrl = if (autoFill) servers.first().baseUrl else state.serverUrl,
-                    errorMessage = if (servers.isEmpty()) {
-                        "No Playnite bridge found on your network. Make sure Playnite is running on your PC and both devices are on the same Wi-Fi, or enter the address manually."
-                    } else {
-                        null
-                    },
+                    errorMessage = null,
                 )
             }
         }
@@ -546,7 +533,7 @@ class LibraryViewModel(
         pairJob?.cancel()
         _setupState.update { it.copy(isPairing = true, errorMessage = null, successMessage = null) }
         pairJob = viewModelScope.launch {
-            val deviceName = setup.deviceName.trim().ifBlank { Build.MODEL?.takeIf { it.isNotBlank() } ?: "Android device" }
+            val deviceName = Build.MODEL?.takeIf { it.isNotBlank() } ?: "Android device"
             val result = gameRepository.pair(normalized, setup.pairingCode.trim(), deviceName)
             result.fold(
                 onSuccess = { response ->

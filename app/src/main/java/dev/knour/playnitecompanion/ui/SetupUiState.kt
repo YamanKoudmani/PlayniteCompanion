@@ -7,7 +7,6 @@ import dev.knour.playnitecompanion.data.model.DiscoveredServer
 data class SetupUiState(
     val serverUrl: String = ServerUrl.DEFAULT,
     val pairingCode: String = "",
-    val deviceName: String = "",
     val discoveredServers: List<DiscoveredServer> = emptyList(),
     val isDiscovering: Boolean = false,
     val isPairing: Boolean = false,

@@ -8,7 +8,6 @@
     <string name="detail2_unknown">Unknown</string>
     <string name="detail2_remote_actions">Remote actions</string>
     <string name="detail2_action_play">Play on PC</string>
-    <string name="detail2_action_install">Install on PC</string>
     <string name="detail2_remote_actions_help">Playnite must be running on your PC. If your PC is asleep and a MAC address is saved, the app will try Wake-on-LAN first.</string>
     <string name="detail2_dismiss">Dismiss</string>
     <string name="detail2_retry">Retry</string>
@@ -30,5 +29,5 @@
     <string name="detail2_tags">Tags</string>
     <string name="detail2_links">Links</string>
     <string name="detail2_game_id">Game ID: %1$s</string>
-    <string name="detail2_install_required_hint">This game is not installed on your PC. Use Install on PC first.</string>
+    <string name="detail2_install_required_hint">This game is not installed on your PC. Install it in Playnite or your game launcher first.</string>
 </resources>

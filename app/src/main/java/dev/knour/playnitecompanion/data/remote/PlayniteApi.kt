@@ -113,9 +113,6 @@ class PlayniteApi(private val client: HttpClient) : Closeable {
     suspend fun launchGame(serverUrl: String, token: String, gameId: String): ActionResponse =
         postJson("${baseUrl(serverUrl)}/launch/${gameId.encodeURLPathPart()}", token, null)
 
-    suspend fun installGame(serverUrl: String, token: String, gameId: String): ActionResponse =
-        postJson("${baseUrl(serverUrl)}/install/${gameId.encodeURLPathPart()}", token, null)
-
     fun coverUrl(serverUrl: String, gameId: String, token: String? = null): String {
         val base = ServerUrl.normalize(serverUrl) ?: return ""
         val url = "$base/game-cover/${gameId.encodeURLPathPart()}"

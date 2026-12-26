@@ -528,36 +528,6 @@ class GameRepositoryTest {
         }
     }
 
-    @Test
-    fun installGame_delegatesToInstallEndpoint() = runTest {
-        var requestedUrl: String? = null
-        var requestedMethod: HttpMethod? = null
-        var authorizationHeader: String? = null
-        val repository = repositoryWith(
-            MockEngine { request ->
-                requestedUrl = request.url.toString()
-                requestedMethod = request.method
-                authorizationHeader = request.headers[HttpHeaders.Authorization]
-                respond(
-                    content = """{"Success":true,"Message":"Installing Celeste"}""",
-                    status = HttpStatusCode.OK,
-                    headers = jsonHeaders(),
-                )
-            },
-        )
-
-        repository.use {
-            val result = repository.installGame("192.168.1.222:9999/", testToken, "game-2")
-
-            assertTrue(result.isSuccess)
-            assertEquals("http://192.168.1.222:9999/install/game-2", requestedUrl)
-            assertEquals(HttpMethod.Post, requestedMethod)
-            assertEquals("Bearer test-token", authorizationHeader)
-            val response = result.getOrThrow()
-            assertTrue(response.success)
-            assertEquals("Installing Celeste", response.message)
-        }
-    }
 
     @Test
     fun getInfo_delegatesToInfoEndpoint() = runTest {
