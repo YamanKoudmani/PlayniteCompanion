@@ -27,6 +27,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -45,10 +49,10 @@ fun LibraryScreen(
     onOpenSettings: () -> Unit,
     onOpenGame: (String) -> Unit,
     onQueryChange: (String) -> Unit,
-    onSourceChange: (String?) -> Unit,
-    onPlatformChange: (String?) -> Unit,
-    onGenreChange: (String?) -> Unit,
-    onTagChange: (String?) -> Unit,
+    onSourceToggle: (String) -> Unit,
+    onPlatformToggle: (String) -> Unit,
+    onGenreToggle: (String) -> Unit,
+    onTagToggle: (String) -> Unit,
     onInstalledOnlyChange: (Boolean) -> Unit,
     onPlayedOnlyChange: (Boolean) -> Unit,
     onUnplayedOnlyChange: (Boolean) -> Unit,
@@ -61,6 +65,7 @@ fun LibraryScreen(
     onRandomPick: () -> Unit,
     onWakePc: () -> Unit,
 ) {
+    var showFilterMenu by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -116,28 +121,11 @@ fun LibraryScreen(
                     query = state.filter.query,
                     onQueryChange = onQueryChange,
                 )
-                LibraryFilterRow(
+                LibraryFilterToolbar(
                     filter = state.filter,
-                    availableSources = state.availableSources,
-                    availablePlatforms = state.availablePlatforms,
-                    genre = state.filter.genre,
-                    tag = state.filter.tag,
-                    playedOnly = state.filter.playedOnly,
-                    unplayedOnly = state.filter.unplayedOnly,
-                    availableGenres = state.availableGenres,
-                    availableTags = state.availableTags,
                     gridView = state.gridView,
-                    onSourceChange = onSourceChange,
-                    onPlatformChange = onPlatformChange,
-                    onGenreChange = onGenreChange,
-                    onTagChange = onTagChange,
-                    onInstalledOnlyChange = onInstalledOnlyChange,
-                    onPlayedOnlyChange = onPlayedOnlyChange,
-                    onUnplayedOnlyChange = onUnplayedOnlyChange,
-                    onFavoritesOnlyChange = onFavoritesOnlyChange,
-                    onSortChange = onSortChange,
+                    onOpenFilters = { showFilterMenu = true },
                     onToggleViewMode = onToggleViewMode,
-                    onClearFilters = onClearFilters,
                 )
                 Box(
                     modifier = Modifier
@@ -181,6 +169,27 @@ fun LibraryScreen(
                 }
             }
         }
+    }
+    if (showFilterMenu) {
+        LibraryFilterSheet(
+            filter = state.filter,
+            availableSources = state.availableSources,
+            availablePlatforms = state.availablePlatforms,
+            availableGenres = state.availableGenres,
+            availableTags = state.availableTags,
+            resultCount = state.filteredGames.size,
+            onDismiss = { showFilterMenu = false },
+            onSourceToggle = onSourceToggle,
+            onPlatformToggle = onPlatformToggle,
+            onGenreToggle = onGenreToggle,
+            onTagToggle = onTagToggle,
+            onInstalledOnlyChange = onInstalledOnlyChange,
+            onPlayedOnlyChange = onPlayedOnlyChange,
+            onUnplayedOnlyChange = onUnplayedOnlyChange,
+            onFavoritesOnlyChange = onFavoritesOnlyChange,
+            onSortChange = onSortChange,
+            onClearFilters = onClearFilters,
+        )
     }
 }
 

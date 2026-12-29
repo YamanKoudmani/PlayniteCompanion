@@ -2,6 +2,8 @@ package dev.knour.playnitecompanion.ui.library
 
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -64,10 +66,10 @@ class LibraryScreenTest {
         onOpenSettings: () -> Unit = {},
         onOpenGame: (String) -> Unit = { _ -> },
         onQueryChange: (String) -> Unit = { _ -> },
-        onSourceChange: (String?) -> Unit = { _ -> },
-        onPlatformChange: (String?) -> Unit = { _ -> },
-        onGenreChange: (String?) -> Unit = { _ -> },
-        onTagChange: (String?) -> Unit = { _ -> },
+        onSourceToggle: (String) -> Unit = { _ -> },
+        onPlatformToggle: (String) -> Unit = { _ -> },
+        onGenreToggle: (String) -> Unit = { _ -> },
+        onTagToggle: (String) -> Unit = { _ -> },
         onInstalledOnlyChange: (Boolean) -> Unit = { _ -> },
         onPlayedOnlyChange: (Boolean) -> Unit = { _ -> },
     onUnplayedOnlyChange: (Boolean) -> Unit = { _ -> },
@@ -90,10 +92,10 @@ class LibraryScreenTest {
                     onOpenSettings = onOpenSettings,
                     onOpenGame = onOpenGame,
                     onQueryChange = onQueryChange,
-                    onSourceChange = onSourceChange,
-                    onPlatformChange = onPlatformChange,
-                    onGenreChange = onGenreChange,
-                    onTagChange = onTagChange,
+                    onSourceToggle = onSourceToggle,
+                    onPlatformToggle = onPlatformToggle,
+                    onGenreToggle = onGenreToggle,
+                    onTagToggle = onTagToggle,
                     onInstalledOnlyChange = onInstalledOnlyChange,
                     onPlayedOnlyChange = onPlayedOnlyChange,
         onUnplayedOnlyChange = onUnplayedOnlyChange,
@@ -163,15 +165,43 @@ class LibraryScreenTest {
     }
 
     @Test
-    fun playedFilterChip_callsOnPlayedOnlyChange() {
+    fun filterMenu_playedChip_callsOnPlayedOnlyChange() {
         var playedOnlyCalled: Boolean? = null
         setLibraryContent(
             state = libraryState(isLoading = false),
             onPlayedOnlyChange = { playedOnlyCalled = it },
         )
 
+        composeRule.onNodeWithText("Filters").performClick()
+        composeRule.onNodeWithText("Filter library").assertIsDisplayed()
         composeRule.onNodeWithText("Played").performScrollTo().performClick()
         assertEquals(true, playedOnlyCalled)
+    }
+
+    @Test
+    fun filterMenu_allowsSelectingMultipleSourcesAndSortOrder() {
+        val game = sampleGame()
+        val toggledSources = mutableListOf<String>()
+        var selectedSort: SortOrder? = null
+        setLibraryContent(
+            state = libraryState(
+                isLoading = false,
+                games = listOf(game),
+                filteredGames = listOf(game),
+            ).copy(
+                availableSources = listOf("Steam", "Epic"),
+                availableGenres = listOf("Action", "RPG"),
+            ),
+            onSourceToggle = { toggledSources.add(it) },
+            onSortChange = { selectedSort = it },
+        )
+
+        composeRule.onNodeWithText("Filters").performClick()
+        composeRule.onAllNodesWithText("Steam").onFirst().performScrollTo().performClick()
+        composeRule.onNodeWithText("Epic").performScrollTo().performClick()
+        assertEquals(listOf("Steam", "Epic"), toggledSources)
+        composeRule.onNodeWithText("Highest playtime").performScrollTo().performClick()
+        assertEquals(SortOrder.PLAYTIME_DESC, selectedSort)
     }
 
     @Test
@@ -194,7 +224,7 @@ class LibraryScreenTest {
         composeRule.onNodeWithText("Hades").assertIsDisplayed()
         composeRule.onNode(hasSetTextAction()).performTextInput("Zelda")
         assertEquals("Zelda", capturedQuery)
-        composeRule.onNodeWithText("Grid").performScrollTo().performClick()
+        composeRule.onNodeWithText("Grid").performClick()
         assertTrue(viewModeToggled)
         composeRule.onNodeWithContentDescription("Library statistics").performClick()
         assertTrue(statsOpened)

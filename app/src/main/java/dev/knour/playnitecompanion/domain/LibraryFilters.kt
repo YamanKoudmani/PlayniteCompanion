@@ -12,16 +12,22 @@ enum class SortOrder(val label: String) {
 
 data class LibraryFilter(
     val query: String = "",
-    val source: String? = null,
-    val platform: String? = null,
-    val genre: String? = null,
-    val tag: String? = null,
+    val sources: Set<String> = emptySet(),
+    val platforms: Set<String> = emptySet(),
+    val genres: Set<String> = emptySet(),
+    val tags: Set<String> = emptySet(),
     val installedOnly: Boolean = false,
     val playedOnly: Boolean = false,
     val unplayedOnly: Boolean = false,
     val favoritesOnly: Boolean = false,
     val sort: SortOrder = SortOrder.NAME_ASC,
 )
+
+fun LibraryFilter.activeFilterCount(): Int =
+    sources.size + platforms.size + genres.size + tags.size +
+        listOf(installedOnly, playedOnly, unplayedOnly, favoritesOnly).count { it }
+
+fun LibraryFilter.hasActiveFilters(): Boolean = query.isNotBlank() || activeFilterCount() > 0
 
 fun List<Game>.applyLibraryFilter(
     filter: LibraryFilter,
@@ -30,10 +36,10 @@ fun List<Game>.applyLibraryFilter(
     val trimmedQuery = filter.query.trim()
     val filtered = this.filter { game ->
         val matchesQuery = trimmedQuery.isEmpty() || game.name.contains(trimmedQuery, ignoreCase = true)
-        val matchesSource = filter.source == null || game.sourceName == filter.source
-        val matchesPlatform = filter.platform == null || game.platformName == filter.platform
-        val matchesGenre = filter.genre == null || filter.genre in game.genreNames
-        val matchesTag = filter.tag == null || filter.tag in game.tagNames
+        val matchesSource = filter.sources.isEmpty() || game.sourceName in filter.sources
+        val matchesPlatform = filter.platforms.isEmpty() || game.platformName in filter.platforms
+        val matchesGenre = filter.genres.isEmpty() || game.genreNames.any { it in filter.genres }
+        val matchesTag = filter.tags.isEmpty() || game.tagNames.any { it in filter.tags }
         val matchesInstalled = !filter.installedOnly || game.isInstalled
         val matchesPlayed = !filter.playedOnly || (game.playtimeSeconds ?: 0.0) > 0.0
         val matchesUnplayed = !filter.unplayedOnly || (game.playtimeSeconds ?: 0.0) <= 0.0

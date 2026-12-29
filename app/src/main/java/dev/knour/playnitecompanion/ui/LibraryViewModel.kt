@@ -276,13 +276,13 @@ class LibraryViewModel(
 
     fun setQuery(query: String) = updateFilter { it.copy(query = query) }
 
-    fun setSource(source: String?) = updateFilter { it.copy(source = source) }
+    fun toggleSource(source: String) = updateFilter { it.copy(sources = it.sources.toggle(source)) }
 
-    fun setPlatform(platform: String?) = updateFilter { it.copy(platform = platform) }
+    fun togglePlatform(platform: String) = updateFilter { it.copy(platforms = it.platforms.toggle(platform)) }
 
-    fun setGenre(genre: String?) = updateFilter { it.copy(genre = genre) }
+    fun toggleGenre(genre: String) = updateFilter { it.copy(genres = it.genres.toggle(genre)) }
 
-    fun setTag(tag: String?) = updateFilter { it.copy(tag = tag) }
+    fun toggleTag(tag: String) = updateFilter { it.copy(tags = it.tags.toggle(tag)) }
 
     fun setInstalledOnly(enabled: Boolean) = updateFilter { it.copy(installedOnly = enabled) }
 
@@ -299,6 +299,9 @@ class LibraryViewModel(
     private fun updateFilter(transform: (LibraryFilter) -> LibraryFilter) {
         updateState { current -> recompute(current.copy(filter = transform(current.filter))) }
     }
+
+    private fun Set<String>.toggle(value: String): Set<String> =
+        if (value in this) this - value else this + value
 
     fun toggleFavorite(gameId: String) {
         viewModelScope.launch { favoritesRepository.toggleFavorite(gameId) }

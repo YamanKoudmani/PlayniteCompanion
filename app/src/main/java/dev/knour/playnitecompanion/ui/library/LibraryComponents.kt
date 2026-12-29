@@ -1,12 +1,14 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 
 package dev.knour.playnitecompanion.ui.library
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -19,7 +21,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -30,18 +34,19 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +56,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -62,7 +69,9 @@ import dev.knour.playnitecompanion.data.model.Game
 import dev.knour.playnitecompanion.domain.LibraryFilter
 import dev.knour.playnitecompanion.domain.LibraryStats
 import dev.knour.playnitecompanion.domain.SortOrder
+import dev.knour.playnitecompanion.domain.activeFilterCount
 import dev.knour.playnitecompanion.domain.formatPlaytime
+import dev.knour.playnitecompanion.domain.hasActiveFilters
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
@@ -104,130 +113,53 @@ internal fun LibrarySearchField(
 }
 
 @Composable
-internal fun LibraryFilterRow(
+internal fun LibraryFilterToolbar(
     filter: LibraryFilter,
-    availableSources: List<String>,
-    availablePlatforms: List<String>,
-    genre: String?,
-    tag: String?,
-    playedOnly: Boolean,
-    unplayedOnly: Boolean,
-    availableGenres: List<String>,
-    availableTags: List<String>,
     gridView: Boolean,
-    onSourceChange: (String?) -> Unit,
-    onPlatformChange: (String?) -> Unit,
-    onGenreChange: (String?) -> Unit,
-    onTagChange: (String?) -> Unit,
-    onInstalledOnlyChange: (Boolean) -> Unit,
-    onPlayedOnlyChange: (Boolean) -> Unit,
-    onUnplayedOnlyChange: (Boolean) -> Unit,
-    onFavoritesOnlyChange: (Boolean) -> Unit,
-    onSortChange: (SortOrder) -> Unit,
+    onOpenFilters: () -> Unit,
     onToggleViewMode: () -> Unit,
-    onClearFilters: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val activeGenre = filter.genre ?: genre
-    val activeTag = filter.tag ?: tag
-    val playedOnlySelected = filter.playedOnly || playedOnly
-    val unplayedOnlySelected = filter.unplayedOnly || unplayedOnly
-    val hasActiveFilters = filter.query.isNotBlank() ||
-        filter.source != null ||
-        filter.platform != null ||
-        filter.genre != null ||
-        filter.tag != null ||
-        filter.installedOnly ||
-        filter.playedOnly ||
-        filter.unplayedOnly ||
-        filter.favoritesOnly ||
-        activeGenre != null ||
-        activeTag != null ||
-        playedOnlySelected ||
-        unplayedOnlySelected
-
+    val activeCount = filter.activeFilterCount()
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 12.dp, vertical = 2.dp),
+            .padding(horizontal = 12.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        FilterChip(
-            selected = filter.installedOnly,
-            onClick = { onInstalledOnlyChange(!filter.installedOnly) },
-            label = { Text(stringResource(R.string.library_installed)) },
-        )
-        FilterChip(
-            selected = filter.favoritesOnly,
-            onClick = { onFavoritesOnlyChange(!filter.favoritesOnly) },
-            label = { Text(stringResource(R.string.library_filter_favorites)) },
-        )
-        FilterChip(
-            selected = playedOnlySelected,
-            onClick = { onPlayedOnlyChange(!playedOnlySelected) },
-            label = { Text(stringResource(R.string.lf_filter_played)) },
-        )
-        FilterChip(
-            selected = unplayedOnlySelected,
-            onClick = { onUnplayedOnlyChange(!unplayedOnlySelected) },
-            label = { Text(stringResource(R.string.lf_filter_unplayed)) },
-        )
-        val allSourcesLabel = stringResource(R.string.library_all_sources)
-        MenuFilterChip(
-            label = filter.source ?: stringResource(R.string.library_filter_source),
-            selected = filter.source != null,
-            options = listOf<String?>(null) + availableSources,
-            optionLabel = { option -> option ?: allSourcesLabel },
-            isOptionSelected = { option -> option == filter.source },
-            onOptionSelected = onSourceChange,
-        )
-        val allPlatformsLabel = stringResource(R.string.library_all_platforms)
-        MenuFilterChip(
-            label = filter.platform ?: stringResource(R.string.library_filter_platform),
-            selected = filter.platform != null,
-            options = listOf<String?>(null) + availablePlatforms,
-            optionLabel = { option -> option ?: allPlatformsLabel },
-            isOptionSelected = { option -> option == filter.platform },
-            onOptionSelected = onPlatformChange,
-        )
-        if (availableGenres.isNotEmpty() || activeGenre != null) {
-            val allGenresLabel = stringResource(R.string.lf_all_genres)
-            MenuFilterChip(
-                label = activeGenre ?: stringResource(R.string.lf_filter_genre),
-                selected = activeGenre != null,
-                options = listOf<String?>(null) + availableGenres,
-                optionLabel = { option -> option ?: allGenresLabel },
-                isOptionSelected = { option -> option == activeGenre },
-                onOptionSelected = onGenreChange,
+        FilledTonalButton(
+            onClick = onOpenFilters,
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_filter_list),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
             )
-        }
-        if (availableTags.isNotEmpty() || activeTag != null) {
-            val allTagsLabel = stringResource(R.string.lf_all_tags)
-            MenuFilterChip(
-                label = activeTag ?: stringResource(R.string.lf_filter_tag),
-                selected = activeTag != null,
-                options = listOf<String?>(null) + availableTags,
-                optionLabel = { option -> option ?: allTagsLabel },
-                isOptionSelected = { option -> option == activeTag },
-                onOptionSelected = onTagChange,
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = stringResource(R.string.library_filters),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
+            if (activeCount > 0) {
+                Spacer(Modifier.width(8.dp))
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ) {
+                    Text(
+                        text = activeCount.toString(),
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
         }
-        val sortLabels = mapOf(
-            SortOrder.NAME_ASC to sortOrderLabel(SortOrder.NAME_ASC),
-            SortOrder.PLAYTIME_DESC to sortOrderLabel(SortOrder.PLAYTIME_DESC),
-            SortOrder.RECENTLY_PLAYED_DESC to sortOrderLabel(SortOrder.RECENTLY_PLAYED_DESC),
-            SortOrder.SOURCE_ASC to sortOrderLabel(SortOrder.SOURCE_ASC),
-        )
-        MenuFilterChip(
-            label = stringResource(R.string.lf_sort_prefix, sortLabels.getValue(filter.sort)),
-            selected = true,
-            options = SortOrder.entries,
-            optionLabel = { sort -> sortLabels.getValue(sort) },
-            isOptionSelected = { sort -> sort == filter.sort },
-            onOptionSelected = onSortChange,
-        )
         TextButton(onClick = onToggleViewMode) {
             Text(
                 if (gridView) {
@@ -237,62 +169,225 @@ internal fun LibraryFilterRow(
                 },
             )
         }
-        if (hasActiveFilters) {
-            TextButton(onClick = onClearFilters) {
-                Text(stringResource(R.string.library_clear))
+    }
+}
+
+@Composable
+internal fun LibraryFilterSheet(
+    filter: LibraryFilter,
+    availableSources: List<String>,
+    availablePlatforms: List<String>,
+    availableGenres: List<String>,
+    availableTags: List<String>,
+    resultCount: Int,
+    onDismiss: () -> Unit,
+    onSourceToggle: (String) -> Unit,
+    onPlatformToggle: (String) -> Unit,
+    onGenreToggle: (String) -> Unit,
+    onTagToggle: (String) -> Unit,
+    onInstalledOnlyChange: (Boolean) -> Unit,
+    onPlayedOnlyChange: (Boolean) -> Unit,
+    onUnplayedOnlyChange: (Boolean) -> Unit,
+    onFavoritesOnlyChange: (Boolean) -> Unit,
+    onSortChange: (SortOrder) -> Unit,
+    onClearFilters: () -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.library_filter_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = pluralStringResource(
+                            R.plurals.lf_filter_match_count,
+                            resultCount,
+                            resultCount,
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (filter.hasActiveFilters()) {
+                    TextButton(onClick = onClearFilters) {
+                        Text(stringResource(R.string.library_clear_filters))
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            Column(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                FilterSectionTitle(stringResource(R.string.lf_filter_status))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                ) {
+                    FilterOptionChip(
+                        label = stringResource(R.string.library_installed),
+                        selected = filter.installedOnly,
+                        onClick = { onInstalledOnlyChange(!filter.installedOnly) },
+                    )
+                    FilterOptionChip(
+                        label = stringResource(R.string.library_filter_favorites),
+                        selected = filter.favoritesOnly,
+                        onClick = { onFavoritesOnlyChange(!filter.favoritesOnly) },
+                    )
+                    FilterOptionChip(
+                        label = stringResource(R.string.lf_filter_played),
+                        selected = filter.playedOnly,
+                        onClick = { onPlayedOnlyChange(!filter.playedOnly) },
+                    )
+                    FilterOptionChip(
+                        label = stringResource(R.string.lf_filter_unplayed),
+                        selected = filter.unplayedOnly,
+                        onClick = { onUnplayedOnlyChange(!filter.unplayedOnly) },
+                    )
+                }
+                if (availableSources.isNotEmpty()) {
+                    FilterOptionSection(
+                        title = stringResource(R.string.library_filter_source),
+                        options = availableSources,
+                        selected = filter.sources,
+                        onToggle = onSourceToggle,
+                    )
+                }
+                if (availablePlatforms.isNotEmpty()) {
+                    FilterOptionSection(
+                        title = stringResource(R.string.library_filter_platform),
+                        options = availablePlatforms,
+                        selected = filter.platforms,
+                        onToggle = onPlatformToggle,
+                    )
+                }
+                if (availableGenres.isNotEmpty()) {
+                    FilterOptionSection(
+                        title = stringResource(R.string.lf_filter_genre),
+                        options = availableGenres,
+                        selected = filter.genres,
+                        onToggle = onGenreToggle,
+                    )
+                }
+                if (availableTags.isNotEmpty()) {
+                    FilterOptionSection(
+                        title = stringResource(R.string.lf_filter_tag),
+                        options = availableTags,
+                        selected = filter.tags,
+                        onToggle = onTagToggle,
+                    )
+                }
+                FilterSectionTitle(stringResource(R.string.lf_filter_sort_by))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                ) {
+                    SortOrder.entries.forEach { sort ->
+                        FilterOptionChip(
+                            label = sortOrderLabel(sort),
+                            selected = filter.sort == sort,
+                            onClick = { onSortChange(sort) },
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            Button(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp),
+            ) {
+                Text(
+                    text = pluralStringResource(
+                        R.plurals.lf_filter_show_count,
+                        resultCount,
+                        resultCount,
+                    ),
+                )
             }
         }
     }
 }
 
 @Composable
-private fun <T> MenuFilterChip(
-    label: String,
-    selected: Boolean,
-    options: List<T>,
-    optionLabel: (T) -> String,
-    isOptionSelected: (T) -> Boolean,
-    onOptionSelected: (T) -> Unit,
-    modifier: Modifier = Modifier,
+private fun FilterOptionSection(
+    title: String,
+    options: List<String>,
+    selected: Set<String>,
+    onToggle: (String) -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    Box(modifier = modifier) {
-        FilterChip(
-            selected = selected,
-            onClick = { expanded = true },
-            label = {
-                Text(
-                    text = label,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            },
-        )
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-        ) {
-            options.forEach { option ->
-                val optionSelected = isOptionSelected(option)
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = optionLabel(option),
-                            fontWeight = if (optionSelected) {
-                                FontWeight.SemiBold
-                            } else {
-                                FontWeight.Normal
-                            },
-                        )
-                    },
-                    onClick = {
-                        expanded = false
-                        onOptionSelected(option)
-                    },
-                )
-            }
+    FilterSectionTitle(title)
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        options.forEach { option ->
+            FilterOptionChip(
+                label = option,
+                selected = option in selected,
+                onClick = { onToggle(option) },
+            )
         }
     }
+}
+
+@Composable
+private fun FilterSectionTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+    )
+}
+
+@Composable
+private fun FilterOptionChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = {
+            Text(
+                text = label,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        leadingIcon = if (selected) {
+            {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        } else {
+            null
+        },
+    )
 }
 
 @Composable

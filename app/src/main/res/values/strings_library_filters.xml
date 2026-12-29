@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="library_filters">Filters</string>
+    <string name="library_filter_title">Filter library</string>
+    <string name="lf_filter_status">Status</string>
+    <string name="lf_filter_sort_by">Sort by</string>
+    <plurals name="lf_filter_match_count">
+        <item quantity="one">%1$d game matches</item>
+        <item quantity="other">%1$d games match</item>
+    </plurals>
+    <plurals name="lf_filter_show_count">
+        <item quantity="one">Show %1$d game</item>
+        <item quantity="other">Show %1$d games</item>
+    </plurals>
     <string name="lf_filter_played">Played</string>
     <string name="lf_filter_unplayed">Unplayed</string>
     <string name="lf_sort_prefix">Sort: %1$s</string>

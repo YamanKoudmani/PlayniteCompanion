@@ -59,11 +59,11 @@ class LibraryFiltersTest {
 
         assertEquals(
             listOf("steam"),
-            games.applyLibraryFilter(LibraryFilter(source = "Steam")).map { it.id },
+            games.applyLibraryFilter(LibraryFilter(sources = setOf("Steam"))).map { it.id },
         )
         assertEquals(
             listOf("blank", "missing"),
-            games.applyLibraryFilter(LibraryFilter(source = Game.UNKNOWN)).map { it.id },
+            games.applyLibraryFilter(LibraryFilter(sources = setOf(Game.UNKNOWN))).map { it.id },
         )
     }
 
@@ -78,15 +78,15 @@ class LibraryFiltersTest {
 
         assertEquals(
             listOf("pc"),
-            games.applyLibraryFilter(LibraryFilter(platform = "PC")).map { it.id },
+            games.applyLibraryFilter(LibraryFilter(platforms = setOf("PC"))).map { it.id },
         )
         assertEquals(
             listOf("both"),
-            games.applyLibraryFilter(LibraryFilter(platform = "PC, Nintendo Switch")).map { it.id },
+            games.applyLibraryFilter(LibraryFilter(platforms = setOf("PC, Nintendo Switch"))).map { it.id },
         )
         assertEquals(
             listOf("blank", "unknown"),
-            games.applyLibraryFilter(LibraryFilter(platform = Game.UNKNOWN)).map { it.id },
+            games.applyLibraryFilter(LibraryFilter(platforms = setOf(Game.UNKNOWN))).map { it.id },
         )
     }
 
@@ -192,8 +192,8 @@ class LibraryFiltersTest {
         val result = games.applyLibraryFilter(
             LibraryFilter(
                 query = "  HOLLOW KNIGHT ",
-                source = "Steam",
-                platform = "PC",
+                sources = setOf("Steam"),
+                platforms = setOf("PC"),
                 installedOnly = true,
                 favoritesOnly = true,
                 sort = SortOrder.PLAYTIME_DESC,
@@ -280,19 +280,19 @@ class LibraryFiltersTest {
 
         assertEquals(
             listOf("action", "multi"),
-            games.applyLibraryFilter(LibraryFilter(genre = "Action")).map { it.id },
+            games.applyLibraryFilter(LibraryFilter(genres = setOf("Action"))).map { it.id },
         )
         assertEquals(
             listOf("case"),
-            games.applyLibraryFilter(LibraryFilter(genre = "action")).map { it.id },
+            games.applyLibraryFilter(LibraryFilter(genres = setOf("action"))).map { it.id },
         )
         assertEquals(
             listOf("multi", "other"),
-            games.applyLibraryFilter(LibraryFilter(genre = "RPG")).map { it.id },
+            games.applyLibraryFilter(LibraryFilter(genres = setOf("RPG"))).map { it.id },
         )
         assertEquals(
             emptyList<String>(),
-            games.applyLibraryFilter(LibraryFilter(genre = "Act")).map { it.id },
+            games.applyLibraryFilter(LibraryFilter(genres = setOf("Act"))).map { it.id },
         )
     }
 
@@ -308,19 +308,19 @@ class LibraryFiltersTest {
 
         assertEquals(
             listOf("coop", "multi"),
-            games.applyLibraryFilter(LibraryFilter(tag = "Co-op")).map { it.id },
+            games.applyLibraryFilter(LibraryFilter(tags = setOf("Co-op"))).map { it.id },
         )
         assertEquals(
             listOf("case"),
-            games.applyLibraryFilter(LibraryFilter(tag = "co-op")).map { it.id },
+            games.applyLibraryFilter(LibraryFilter(tags = setOf("co-op"))).map { it.id },
         )
         assertEquals(
             listOf("indie", "multi"),
-            games.applyLibraryFilter(LibraryFilter(tag = "Indie")).map { it.id },
+            games.applyLibraryFilter(LibraryFilter(tags = setOf("Indie"))).map { it.id },
         )
         assertEquals(
             emptyList<String>(),
-            games.applyLibraryFilter(LibraryFilter(tag = "Co")).map { it.id },
+            games.applyLibraryFilter(LibraryFilter(tags = setOf("Co"))).map { it.id },
         )
     }
 
@@ -412,10 +412,10 @@ class LibraryFiltersTest {
         val result = games.applyLibraryFilter(
             LibraryFilter(
                 query = "  ACTION ",
-                source = "Steam",
-                platform = "PC",
-                genre = "Action",
-                tag = "Co-op",
+                sources = setOf("Steam"),
+                platforms = setOf("PC"),
+                genres = setOf("Action"),
+                tags = setOf("Co-op"),
                 installedOnly = true,
                 playedOnly = true,
                 favoritesOnly = true,
@@ -425,6 +425,66 @@ class LibraryFiltersTest {
         )
 
         assertEquals(listOf("match-older", "match"), result.map { it.id })
+    }
+
+
+    @Test
+    fun multipleSelectedSourcesPlatformsGenresAndTagsMatchAnyValueWithinACategory() {
+        val games = listOf(
+            game("steam", "Steam", source = "Steam", platforms = listOf("PC"), genres = listOf("Action"), tags = listOf("Co-op")),
+            game("epic", "Epic", source = "Epic", platforms = listOf("Steam Deck"), genres = listOf("RPG"), tags = listOf("Indie")),
+            game("gog", "GOG", source = "GOG", platforms = listOf("Switch"), genres = listOf("Puzzle"), tags = listOf("Solo")),
+        )
+
+        assertEquals(
+            listOf("epic", "steam"),
+            games.applyLibraryFilter(
+                LibraryFilter(
+                    sources = setOf("Steam", "Epic"),
+                    platforms = setOf("PC", "Steam Deck"),
+                    genres = setOf("Action", "RPG"),
+                    tags = setOf("Co-op", "Indie"),
+                ),
+            ).map { it.id },
+        )
+    }
+
+    @Test
+    fun multipleSelectedValuesCombineWithOtherFiltersUsingAndSemantics() {
+        val games = listOf(
+            game("match", "Match", source = "Epic", platforms = listOf("PC"), genres = listOf("RPG"), tags = listOf("Indie"), playtimeHours = 2.0, installDir = "/games/match"),
+            game("not-installed", "Not installed", source = "Epic", platforms = listOf("PC"), genres = listOf("RPG"), tags = listOf("Indie"), playtimeHours = 2.0, installDir = " "),
+            game("steam", "Steam", source = "Steam", platforms = listOf("PC"), genres = listOf("RPG"), tags = listOf("Indie"), playtimeHours = 2.0, installDir = "/games/steam"),
+            game("action", "Action", source = "Epic", platforms = listOf("PC"), genres = listOf("Action"), tags = listOf("Indie"), playtimeHours = 2.0, installDir = "/games/action"),
+        )
+
+        assertEquals(
+            listOf("match"),
+            games.applyLibraryFilter(
+                LibraryFilter(
+                    sources = setOf("Epic", "GOG"),
+                    genres = setOf("RPG", "Adventure"),
+                    installedOnly = true,
+                ),
+            ).map { it.id },
+        )
+    }
+
+    @Test
+    fun activeFilterCountCountsEverySelectedFacetAndToggle() {
+        val filter = LibraryFilter(
+            query = "  ",
+            sources = setOf("Steam", "Epic"),
+            platforms = setOf("PC"),
+            genres = setOf("Action", "RPG"),
+            tags = setOf("Co-op"),
+            installedOnly = true,
+            favoritesOnly = true,
+        )
+
+        assertEquals(8, filter.activeFilterCount())
+        assertEquals(true, filter.hasActiveFilters())
+        assertEquals(false, LibraryFilter(sort = SortOrder.NAME_ASC).hasActiveFilters())
     }
 
     @Test
