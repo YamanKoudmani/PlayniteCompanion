@@ -78,8 +78,8 @@ class GameRepository(
     suspend fun getInfo(serverUrl: String, token: String): Result<ServerInfo> =
         action { api.getInfo(serverUrl, token) }
 
-    fun coverUrl(serverUrl: String, gameId: String, token: String = ""): String =
-        api.coverUrl(serverUrl, gameId, token)
+    fun coverUrl(serverUrl: String, gameId: String, token: String = "", width: Int? = null): String =
+        api.coverUrl(serverUrl, gameId, token, width)
 
     private suspend fun <T> action(block: suspend () -> T): Result<T> = withContext(Dispatchers.IO) {
         try {

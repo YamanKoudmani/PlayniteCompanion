@@ -113,10 +113,13 @@ class PlayniteApi(private val client: HttpClient) : Closeable {
     suspend fun launchGame(serverUrl: String, token: String, gameId: String): ActionResponse =
         postJson("${baseUrl(serverUrl)}/launch/${gameId.encodeURLPathPart()}", token, null)
 
-    fun coverUrl(serverUrl: String, gameId: String, token: String? = null): String {
+    fun coverUrl(serverUrl: String, gameId: String, token: String? = null, width: Int? = null): String {
         val base = ServerUrl.normalize(serverUrl) ?: return ""
         val url = "$base/game-cover/${gameId.encodeURLPathPart()}"
-        return if (token.isNullOrBlank()) url else "$url?token=${token.encodeURLParameter()}"
+        val params = mutableListOf<String>()
+        if (!token.isNullOrBlank()) params.add("token=${token.encodeURLParameter()}")
+        if (width != null && width > 0) params.add("w=$width")
+        return if (params.isEmpty()) url else url + "?" + params.joinToString("&")
     }
 
     suspend fun testConnection(serverUrl: String): Result<ServerHealth> = try {

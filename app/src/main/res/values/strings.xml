@@ -30,7 +30,7 @@
 
     <!-- Sort order labels -->
     <string name="sort_name_asc">Name (A-Z)</string>
-    <string name="sort_most_played">Most played</string>
+    <string name="sort_most_played">Highest playtime</string>
     <string name="sort_source">Source</string>
 
     <!-- Game detail -->

@@ -5,7 +5,8 @@ import java.util.Locale
 
 enum class SortOrder(val label: String) {
     NAME_ASC("Name (A-Z)"),
-    PLAYTIME_DESC("Most played"),
+    PLAYTIME_DESC("Highest playtime"),
+    RECENTLY_PLAYED_DESC("Recently played"),
     SOURCE_ASC("Source"),
 }
 
@@ -17,6 +18,7 @@ data class LibraryFilter(
     val tag: String? = null,
     val installedOnly: Boolean = false,
     val playedOnly: Boolean = false,
+    val unplayedOnly: Boolean = false,
     val favoritesOnly: Boolean = false,
     val sort: SortOrder = SortOrder.NAME_ASC,
 )
@@ -34,15 +36,19 @@ fun List<Game>.applyLibraryFilter(
         val matchesTag = filter.tag == null || filter.tag in game.tagNames
         val matchesInstalled = !filter.installedOnly || game.isInstalled
         val matchesPlayed = !filter.playedOnly || (game.playtimeSeconds ?: 0.0) > 0.0
+        val matchesUnplayed = !filter.unplayedOnly || (game.playtimeSeconds ?: 0.0) <= 0.0
         val matchesFavorites = !filter.favoritesOnly || game.id in favorites
         matchesQuery && matchesSource && matchesPlatform && matchesGenre && matchesTag &&
-            matchesInstalled && matchesPlayed && matchesFavorites
+            matchesInstalled && matchesPlayed && matchesUnplayed && matchesFavorites
     }
 
     val comparator: Comparator<Game> = when (filter.sort) {
         SortOrder.NAME_ASC -> compareBy<Game> { it.name.lowercase(Locale.ROOT) }
             .thenBy { it.id }
         SortOrder.PLAYTIME_DESC -> compareByDescending<Game> { it.playtimeHours }
+            .thenBy { it.name.lowercase(Locale.ROOT) }
+            .thenBy { it.id }
+        SortOrder.RECENTLY_PLAYED_DESC -> compareByDescending<Game> { it.lastActivityMillis ?: Long.MIN_VALUE }
             .thenBy { it.name.lowercase(Locale.ROOT) }
             .thenBy { it.id }
         SortOrder.SOURCE_ASC -> compareBy<Game> { it.sourceName.lowercase(Locale.ROOT) }

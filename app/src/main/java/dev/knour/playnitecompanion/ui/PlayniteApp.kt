@@ -77,7 +77,7 @@ fun PlayniteApp(viewModel: LibraryViewModel) {
         composable(Routes.LIBRARY) {
             LibraryScreen(
                 state = state,
-                coverUrlFor = viewModel::coverUrlFor,
+                coverUrlFor = { id -> viewModel.coverUrlFor(id, 360) },
                 onRefresh = viewModel::refresh,
                 onOpenStats = { navController.navigate(Routes.STATS) { launchSingleTop = true } },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } },
@@ -91,6 +91,7 @@ fun PlayniteApp(viewModel: LibraryViewModel) {
                 onTagChange = viewModel::setTag,
                 onInstalledOnlyChange = viewModel::setInstalledOnly,
                 onPlayedOnlyChange = viewModel::setPlayedOnly,
+                onUnplayedOnlyChange = viewModel::setUnplayedOnly,
                 onFavoritesOnlyChange = viewModel::setFavoritesOnly,
                 onSortChange = viewModel::setSort,
                 onToggleViewMode = viewModel::toggleViewMode,
@@ -118,7 +119,7 @@ fun PlayniteApp(viewModel: LibraryViewModel) {
                 LaunchedEffect(game.id) { viewModel.loadGameDetail(game.id) }
                 GameDetailScreen(
                     game = game,
-                    coverUrl = viewModel.coverUrlFor(game.id),
+                    coverUrl = viewModel.coverUrlFor(game.id, 720),
                     isFavorite = game.id in state.favorites,
                     detailState = state.gameDetail,
                     actionState = state.actionState,

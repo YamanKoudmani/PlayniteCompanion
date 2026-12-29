@@ -21,6 +21,8 @@
     <string name="auth_setup_pc_installer_title">One-click installer</string>
     <string name="auth_setup_pc_installer_body">On the GitHub page, download PlayniteCompanionBridge-Setup.exe, run it once on your PC, then come back here and tap Find my PC.</string>
     <string name="auth_setup_next_find">Find my PC</string>
+    <string name="auth_setup_phone_button_caption">After installing, tap this phone icon in Playnite\'s top bar to show your pairing code.</string>
+    <string name="auth_setup_phone_button_image_cd">Playnite top bar with the phone button highlighted</string>
 
     <string name="auth_setup_find_title">Find your PC</string>
     <string name="auth_setup_find_subtitle">We\'ll look for Playnite on your Wi-Fi.</string>
@@ -34,7 +36,7 @@
     <string name="auth_setup_server_error">Enter an address such as http://192.168.1.222:9999</string>
 
     <string name="auth_setup_pair_title">Pair this phone</string>
-    <string name="auth_setup_pair_subtitle">Open Playnite on your PC and enter the 6-digit code shown by the Playnite Companion Bridge notification.</string>
+    <string name="auth_setup_pair_subtitle">Open Playnite on your PC. Tap the phone button in the Playnite top bar or check the notification, then enter the 6-digit pairing code.</string>
     <string name="auth_setup_pairing_code">Pairing code</string>
     <string name="auth_setup_pairing_code_placeholder">000000</string>
     <string name="auth_setup_pair_note">The code changes each time Playnite restarts.</string>

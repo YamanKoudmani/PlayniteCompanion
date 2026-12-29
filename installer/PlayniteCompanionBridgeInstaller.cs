@@ -55,6 +55,7 @@ namespace PlayniteCompanionBridgeInstaller
                 Directory.CreateDirectory(target);
                 ExtractPayload(target);
                 RemoveDevelopmentOverride(playniteData, target);
+                EnsurePluginButtonAlignmentLeft(playniteData);
                 StartPlaynite();
 
                 Notify(
@@ -174,6 +175,26 @@ namespace PlayniteCompanionBridgeInstaller
                         entry.ExtractToFile(destination, true);
                     }
                 }
+            }
+        }
+
+        private static void EnsurePluginButtonAlignmentLeft(string playniteData)
+        {
+            string configPath = Path.Combine(playniteData, "config.json");
+            if (!File.Exists(configPath)) return;
+            try
+            {
+                string json = File.ReadAllText(configPath);
+                string updated = System.Text.RegularExpressions.Regex.Replace(json, "\"PluginTopPanelAlignment\"\\s*:\\s*\\d+", "\"PluginTopPanelAlignment\": 0");
+                if (updated != json)
+                {
+                    File.Copy(configPath, configPath + ".backup-playnite-companion", true);
+                    File.WriteAllText(configPath, updated, new UTF8Encoding(false));
+                }
+            }
+            catch
+            {
+                // Alignment cleanup is best effort.
             }
         }
 

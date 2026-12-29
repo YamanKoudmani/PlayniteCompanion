@@ -45,6 +45,10 @@ data class Game(
     /** Authoritative install state reported by the bridge; null falls back to InstallDirectory. */
     @SerialName("IsInstalled")
     val isInstalledFromServer: Boolean? = null,
+
+    /** Last activity time in epoch milliseconds, used for the Recently played sort. */
+    @SerialName("LastActivity")
+    val lastActivityMillis: Long? = null,
 ) {
     /** Playtime converted to hours for display. */
     val playtimeHours: Double

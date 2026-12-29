@@ -111,6 +111,7 @@ internal fun LibraryFilterRow(
     genre: String?,
     tag: String?,
     playedOnly: Boolean,
+    unplayedOnly: Boolean,
     availableGenres: List<String>,
     availableTags: List<String>,
     gridView: Boolean,
@@ -120,6 +121,7 @@ internal fun LibraryFilterRow(
     onTagChange: (String?) -> Unit,
     onInstalledOnlyChange: (Boolean) -> Unit,
     onPlayedOnlyChange: (Boolean) -> Unit,
+    onUnplayedOnlyChange: (Boolean) -> Unit,
     onFavoritesOnlyChange: (Boolean) -> Unit,
     onSortChange: (SortOrder) -> Unit,
     onToggleViewMode: () -> Unit,
@@ -129,6 +131,7 @@ internal fun LibraryFilterRow(
     val activeGenre = filter.genre ?: genre
     val activeTag = filter.tag ?: tag
     val playedOnlySelected = filter.playedOnly || playedOnly
+    val unplayedOnlySelected = filter.unplayedOnly || unplayedOnly
     val hasActiveFilters = filter.query.isNotBlank() ||
         filter.source != null ||
         filter.platform != null ||
@@ -136,10 +139,12 @@ internal fun LibraryFilterRow(
         filter.tag != null ||
         filter.installedOnly ||
         filter.playedOnly ||
+        filter.unplayedOnly ||
         filter.favoritesOnly ||
         activeGenre != null ||
         activeTag != null ||
-        playedOnlySelected
+        playedOnlySelected ||
+        unplayedOnlySelected
 
     Row(
         modifier = modifier
@@ -163,6 +168,11 @@ internal fun LibraryFilterRow(
             selected = playedOnlySelected,
             onClick = { onPlayedOnlyChange(!playedOnlySelected) },
             label = { Text(stringResource(R.string.lf_filter_played)) },
+        )
+        FilterChip(
+            selected = unplayedOnlySelected,
+            onClick = { onUnplayedOnlyChange(!unplayedOnlySelected) },
+            label = { Text(stringResource(R.string.lf_filter_unplayed)) },
         )
         val allSourcesLabel = stringResource(R.string.library_all_sources)
         MenuFilterChip(
@@ -207,10 +217,11 @@ internal fun LibraryFilterRow(
         val sortLabels = mapOf(
             SortOrder.NAME_ASC to sortOrderLabel(SortOrder.NAME_ASC),
             SortOrder.PLAYTIME_DESC to sortOrderLabel(SortOrder.PLAYTIME_DESC),
+            SortOrder.RECENTLY_PLAYED_DESC to sortOrderLabel(SortOrder.RECENTLY_PLAYED_DESC),
             SortOrder.SOURCE_ASC to sortOrderLabel(SortOrder.SOURCE_ASC),
         )
         MenuFilterChip(
-            label = sortLabels.getValue(filter.sort),
+            label = stringResource(R.string.lf_sort_prefix, sortLabels.getValue(filter.sort)),
             selected = true,
             options = SortOrder.entries,
             optionLabel = { sort -> sortLabels.getValue(sort) },
@@ -800,6 +811,7 @@ private fun sortOrderLabel(sort: SortOrder): String = stringResource(
     when (sort) {
         SortOrder.NAME_ASC -> R.string.sort_name_asc
         SortOrder.PLAYTIME_DESC -> R.string.sort_most_played
+        SortOrder.RECENTLY_PLAYED_DESC -> R.string.lf_sort_recently_played
         SortOrder.SOURCE_ASC -> R.string.sort_source
     },
 )

@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="lf_filter_played">Played</string>
+    <string name="lf_filter_unplayed">Unplayed</string>
+    <string name="lf_sort_prefix">Sort: %1$s</string>
+    <string name="lf_sort_recently_played">Recently played</string>
     <string name="lf_filter_genre">Genre</string>
     <string name="lf_all_genres">All genres</string>
     <string name="lf_filter_tag">Tag</string>

@@ -55,6 +55,9 @@ data class GameDetail(
 
     @SerialName("IsInstalled")
     val isInstalledFromServer: Boolean? = null,
+
+    @SerialName("LastActivity")
+    val lastActivityMillis: Long? = null,
 ) {
     val playtimeHours: Double
         get() = (playtimeSeconds ?: 0.0) / 3600.0

@@ -286,7 +286,9 @@ class LibraryViewModel(
 
     fun setInstalledOnly(enabled: Boolean) = updateFilter { it.copy(installedOnly = enabled) }
 
-    fun setPlayedOnly(enabled: Boolean) = updateFilter { it.copy(playedOnly = enabled) }
+    fun setPlayedOnly(enabled: Boolean) = updateFilter { it.copy(playedOnly = enabled, unplayedOnly = if (enabled) false else it.unplayedOnly) }
+
+    fun setUnplayedOnly(enabled: Boolean) = updateFilter { it.copy(unplayedOnly = enabled, playedOnly = if (enabled) false else it.playedOnly) }
 
     fun setFavoritesOnly(enabled: Boolean) = updateFilter { it.copy(favoritesOnly = enabled) }
 
@@ -569,10 +571,10 @@ class LibraryViewModel(
 
     // ----- Helpers -----
 
-    fun coverUrlFor(gameId: String): String? {
+    fun coverUrlFor(gameId: String, width: Int? = null): String? {
         val state = _uiState.value
         if (state.serverUrl.isBlank()) return null
-        return gameRepository.coverUrl(state.serverUrl, gameId, state.authToken).ifBlank { null }
+        return gameRepository.coverUrl(state.serverUrl, gameId, state.authToken, width).ifBlank { null }
     }
 
     fun randomGame(): Game? = _uiState.value.filteredGames.randomOrNull()
