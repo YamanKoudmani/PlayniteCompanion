@@ -35,7 +35,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.knour.playnitecompanion.R
-import dev.knour.playnitecompanion.domain.SortOrder
+import dev.knour.playnitecompanion.domain.SortDirection
+import dev.knour.playnitecompanion.domain.SortField
 import dev.knour.playnitecompanion.ui.LibraryUiState
 import dev.knour.playnitecompanion.ui.components.BrandLogo
 
@@ -50,14 +51,14 @@ fun LibraryScreen(
     onOpenGame: (String) -> Unit,
     onQueryChange: (String) -> Unit,
     onSourceToggle: (String) -> Unit,
-    onPlatformToggle: (String) -> Unit,
     onGenreToggle: (String) -> Unit,
     onTagToggle: (String) -> Unit,
     onInstalledOnlyChange: (Boolean) -> Unit,
     onPlayedOnlyChange: (Boolean) -> Unit,
     onUnplayedOnlyChange: (Boolean) -> Unit,
     onFavoritesOnlyChange: (Boolean) -> Unit,
-    onSortChange: (SortOrder) -> Unit,
+    onSortFieldChange: (SortField) -> Unit,
+    onSortDirectionChange: (SortDirection) -> Unit,
     onToggleViewMode: () -> Unit,
     onToggleFavorite: (String) -> Unit,
     onClearFilters: () -> Unit,
@@ -66,6 +67,7 @@ fun LibraryScreen(
     onWakePc: () -> Unit,
 ) {
     var showFilterMenu by rememberSaveable { mutableStateOf(false) }
+    var showSortMenu by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -125,6 +127,7 @@ fun LibraryScreen(
                     filter = state.filter,
                     gridView = state.gridView,
                     onOpenFilters = { showFilterMenu = true },
+                    onOpenSort = { showSortMenu = true },
                     onToggleViewMode = onToggleViewMode,
                 )
                 Box(
@@ -174,21 +177,27 @@ fun LibraryScreen(
         LibraryFilterSheet(
             filter = state.filter,
             availableSources = state.availableSources,
-            availablePlatforms = state.availablePlatforms,
             availableGenres = state.availableGenres,
             availableTags = state.availableTags,
             resultCount = state.filteredGames.size,
             onDismiss = { showFilterMenu = false },
             onSourceToggle = onSourceToggle,
-            onPlatformToggle = onPlatformToggle,
             onGenreToggle = onGenreToggle,
             onTagToggle = onTagToggle,
             onInstalledOnlyChange = onInstalledOnlyChange,
             onPlayedOnlyChange = onPlayedOnlyChange,
             onUnplayedOnlyChange = onUnplayedOnlyChange,
             onFavoritesOnlyChange = onFavoritesOnlyChange,
-            onSortChange = onSortChange,
             onClearFilters = onClearFilters,
+        )
+    }
+    if (showSortMenu) {
+        LibrarySortSheet(
+            filter = state.filter,
+            resultCount = state.filteredGames.size,
+            onDismiss = { showSortMenu = false },
+            onSortFieldChange = onSortFieldChange,
+            onSortDirectionChange = onSortDirectionChange,
         )
     }
 }

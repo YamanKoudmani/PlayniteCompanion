@@ -3,6 +3,7 @@ package dev.knour.playnitecompanion.domain
 import dev.knour.playnitecompanion.data.model.Game
 import dev.knour.playnitecompanion.data.model.NamedRef
 import dev.knour.playnitecompanion.data.model.Platform
+import dev.knour.playnitecompanion.data.model.ReleaseDateDto
 import dev.knour.playnitecompanion.data.model.Source
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
@@ -19,6 +20,12 @@ class LibraryFiltersTest {
         installDir: String? = null,
         genres: List<String>? = null,
         tags: List<String>? = null,
+        addedAtMillis: Long? = null,
+        releaseDate: ReleaseDateDto? = null,
+        criticScore: Int? = null,
+        communityScore: Int? = null,
+        userScore: Int? = null,
+        hltbSeconds: Long? = null,
     ): Game = Game(
         id = id,
         name = name,
@@ -28,6 +35,12 @@ class LibraryFiltersTest {
         installDir = installDir,
         genres = genres?.map { NamedRef(name = it) },
         tags = tags?.map { NamedRef(name = it) },
+        addedAtMillis = addedAtMillis,
+        releaseDate = releaseDate,
+        criticScore = criticScore,
+        communityScore = communityScore,
+        userScore = userScore,
+        hltbSeconds = hltbSeconds,
     )
 
     @Test
@@ -119,7 +132,7 @@ class LibraryFiltersTest {
         assertEquals(
             listOf("1", "3"),
             games.applyLibraryFilter(
-                LibraryFilter(favoritesOnly = true, sort = SortOrder.NAME_ASC),
+                LibraryFilter(favoritesOnly = true, sortField = SortField.NAME, sortDirection = SortDirection.ASCENDING),
                 favorites = setOf("3", "1"),
             ).map { it.id },
         )
@@ -140,7 +153,7 @@ class LibraryFiltersTest {
 
         assertEquals(
             listOf("1", "2", "4", "3"),
-            games.applyLibraryFilter(LibraryFilter(sort = SortOrder.NAME_ASC)).map { it.id },
+            games.applyLibraryFilter(LibraryFilter(sortField = SortField.NAME, sortDirection = SortDirection.ASCENDING)).map { it.id },
         )
     }
 
@@ -157,7 +170,7 @@ class LibraryFiltersTest {
 
         assertEquals(
             listOf("long", "mid-c", "mid-a", "mid-b", "short", "zero"),
-            games.applyLibraryFilter(LibraryFilter(sort = SortOrder.PLAYTIME_DESC)).map { it.id },
+            games.applyLibraryFilter(LibraryFilter(sortField = SortField.PLAYTIME, sortDirection = SortDirection.DESCENDING)).map { it.id },
         )
     }
 
@@ -173,7 +186,7 @@ class LibraryFiltersTest {
 
         assertEquals(
             listOf("g2", "g1", "s1", "s2", "u1"),
-            games.applyLibraryFilter(LibraryFilter(sort = SortOrder.SOURCE_ASC)).map { it.id },
+            games.applyLibraryFilter(LibraryFilter(sortField = SortField.SOURCE, sortDirection = SortDirection.ASCENDING)).map { it.id },
         )
     }
 
@@ -196,7 +209,7 @@ class LibraryFiltersTest {
                 platforms = setOf("PC"),
                 installedOnly = true,
                 favoritesOnly = true,
-                sort = SortOrder.PLAYTIME_DESC,
+                sortField = SortField.PLAYTIME, sortDirection = SortDirection.DESCENDING,
             ),
             favorites = setOf("a", "b", "wrong-query", "wrong-source", "wrong-platform", "not-installed"),
         )
@@ -419,7 +432,7 @@ class LibraryFiltersTest {
                 installedOnly = true,
                 playedOnly = true,
                 favoritesOnly = true,
-                sort = SortOrder.PLAYTIME_DESC,
+                sortField = SortField.PLAYTIME, sortDirection = SortDirection.DESCENDING,
             ),
             favorites = setOf("match", "match-older", "wrong-genre", "wrong-tag", "unplayed"),
         )
@@ -470,6 +483,126 @@ class LibraryFiltersTest {
         )
     }
 
+
+    @Test
+    fun recentlyAddedSortsNewestFirstByDirectionAndKeepsUnknownLast() {
+        val games = listOf(
+            game("none", "None"),
+            game("old", "Old", addedAtMillis = 1_000L),
+            game("new", "New", addedAtMillis = 5_000L),
+        )
+
+        assertEquals(
+            listOf("new", "old", "none"),
+            games.applyLibraryFilter(
+                LibraryFilter(
+                    sortField = SortField.RECENTLY_ADDED,
+                    sortDirection = SortDirection.DESCENDING,
+                ),
+            ).map { it.id },
+        )
+        assertEquals(
+            listOf("old", "new", "none"),
+            games.applyLibraryFilter(
+                LibraryFilter(
+                    sortField = SortField.RECENTLY_ADDED,
+                    sortDirection = SortDirection.ASCENDING,
+                ),
+            ).map { it.id },
+        )
+    }
+
+    @Test
+    fun releaseDateSortsByFullDateAndKeepsUnknownLast() {
+        val games = listOf(
+            game("unknown", "Unknown"),
+            game("newer", "Newer", releaseDate = ReleaseDateDto(2024, 6, 1)),
+            game("older", "Older", releaseDate = ReleaseDateDto(2020, 12, 10)),
+            game("same-year-earlier", "Same Year Earlier", releaseDate = ReleaseDateDto(2024, 1, 5)),
+        )
+
+        assertEquals(
+            listOf("newer", "same-year-earlier", "older", "unknown"),
+            games.applyLibraryFilter(
+                LibraryFilter(
+                    sortField = SortField.RELEASE_DATE,
+                    sortDirection = SortDirection.DESCENDING,
+                ),
+            ).map { it.id },
+        )
+        assertEquals(
+            listOf("older", "same-year-earlier", "newer", "unknown"),
+            games.applyLibraryFilter(
+                LibraryFilter(
+                    sortField = SortField.RELEASE_DATE,
+                    sortDirection = SortDirection.ASCENDING,
+                ),
+            ).map { it.id },
+        )
+    }
+
+    @Test
+    fun scoreSortFieldsRespectDirectionAndKeepUnscoredLast() {
+        val games = listOf(
+            game("unknown", "Unknown"),
+            game("high", "High", criticScore = 95, communityScore = 90, userScore = 9),
+            game("low", "Low", criticScore = 70, communityScore = 60, userScore = 4),
+            game("mid", "Mid", criticScore = 85, communityScore = 80, userScore = 7),
+        )
+
+        assertEquals(
+            listOf("high", "mid", "low", "unknown"),
+            games.applyLibraryFilter(
+                LibraryFilter(sortField = SortField.CRITIC_SCORE, sortDirection = SortDirection.DESCENDING),
+            ).map { it.id },
+        )
+        assertEquals(
+            listOf("low", "mid", "high", "unknown"),
+            games.applyLibraryFilter(
+                LibraryFilter(sortField = SortField.COMMUNITY_SCORE, sortDirection = SortDirection.ASCENDING),
+            ).map { it.id },
+        )
+        assertEquals(
+            listOf("high", "mid", "low", "unknown"),
+            games.applyLibraryFilter(
+                LibraryFilter(sortField = SortField.USER_SCORE, sortDirection = SortDirection.DESCENDING),
+            ).map { it.id },
+        )
+    }
+
+    @Test
+    fun hltbSortUsesMainStorySecondsAndKeepsUnknownLast() {
+        val games = listOf(
+            game("unknown", "Unknown"),
+            game("zero", "Zero Time", hltbSeconds = 0L),
+            game("long", "Long", hltbSeconds = 120_000L),
+            game("short", "Short", hltbSeconds = 30_000L),
+        )
+
+        assertEquals(
+            listOf("short", "long", "unknown", "zero"),
+            games.applyLibraryFilter(
+                LibraryFilter(sortField = SortField.HLTB, sortDirection = SortDirection.ASCENDING),
+            ).map { it.id },
+        )
+        assertEquals(
+            listOf("long", "short", "unknown", "zero"),
+            games.applyLibraryFilter(
+                LibraryFilter(sortField = SortField.HLTB, sortDirection = SortDirection.DESCENDING),
+            ).map { it.id },
+        )
+    }
+
+    @Test
+    fun sortFieldDefaultsUseSensibleDirections() {
+        assertEquals(SortDirection.ASCENDING, SortField.NAME.defaultDirection)
+        assertEquals(SortDirection.ASCENDING, SortField.HLTB.defaultDirection)
+        assertEquals(SortDirection.DESCENDING, SortField.PLAYTIME.defaultDirection)
+        assertEquals(SortDirection.DESCENDING, SortField.RECENTLY_ADDED.defaultDirection)
+        assertEquals(SortDirection.DESCENDING, SortField.RELEASE_DATE.defaultDirection)
+        assertEquals(SortDirection.DESCENDING, SortField.CRITIC_SCORE.defaultDirection)
+    }
+
     @Test
     fun activeFilterCountCountsEverySelectedFacetAndToggle() {
         val filter = LibraryFilter(
@@ -484,7 +617,7 @@ class LibraryFiltersTest {
 
         assertEquals(8, filter.activeFilterCount())
         assertEquals(true, filter.hasActiveFilters())
-        assertEquals(false, LibraryFilter(sort = SortOrder.NAME_ASC).hasActiveFilters())
+        assertEquals(false, LibraryFilter(sortField = SortField.NAME, sortDirection = SortDirection.ASCENDING).hasActiveFilters())
     }
 
     @Test

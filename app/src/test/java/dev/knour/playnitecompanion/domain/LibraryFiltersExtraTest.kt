@@ -38,7 +38,12 @@ class LibraryFiltersExtraTest {
 
         assertEquals(
             listOf("new", "old", "none"),
-            games.applyLibraryFilter(LibraryFilter(sort = SortOrder.RECENTLY_PLAYED_DESC)).map { it.id },
+            games.applyLibraryFilter(
+                LibraryFilter(
+                    sortField = SortField.RECENTLY_PLAYED,
+                    sortDirection = SortDirection.DESCENDING,
+                ),
+            ).map { it.id },
         )
     }
 

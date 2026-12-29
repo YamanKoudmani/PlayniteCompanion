@@ -18,7 +18,8 @@ import dev.knour.playnitecompanion.data.settings.FavoritesRepository
 import dev.knour.playnitecompanion.data.settings.SettingsRepository
 import dev.knour.playnitecompanion.data.wol.WakeOnLan
 import dev.knour.playnitecompanion.domain.LibraryFilter
-import dev.knour.playnitecompanion.domain.SortOrder
+import dev.knour.playnitecompanion.domain.SortDirection
+import dev.knour.playnitecompanion.domain.SortField
 import dev.knour.playnitecompanion.domain.applyLibraryFilter
 import dev.knour.playnitecompanion.domain.availableGenres
 import dev.knour.playnitecompanion.domain.availablePlatforms
@@ -292,9 +293,15 @@ class LibraryViewModel(
 
     fun setFavoritesOnly(enabled: Boolean) = updateFilter { it.copy(favoritesOnly = enabled) }
 
-    fun setSort(sort: SortOrder) = updateFilter { it.copy(sort = sort) }
+    fun setSortField(sortField: SortField) = updateFilter {
+        it.copy(sortField = sortField, sortDirection = sortField.defaultDirection)
+    }
 
-    fun clearFilters() = updateFilter { LibraryFilter(sort = it.sort) }
+    fun setSortDirection(direction: SortDirection) = updateFilter { it.copy(sortDirection = direction) }
+
+    fun clearFilters() = updateFilter {
+        LibraryFilter(sortField = it.sortField, sortDirection = it.sortDirection)
+    }
 
     private fun updateFilter(transform: (LibraryFilter) -> LibraryFilter) {
         updateState { current -> recompute(current.copy(filter = transform(current.filter))) }

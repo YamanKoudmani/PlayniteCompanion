@@ -68,7 +68,8 @@ import dev.knour.playnitecompanion.R
 import dev.knour.playnitecompanion.data.model.Game
 import dev.knour.playnitecompanion.domain.LibraryFilter
 import dev.knour.playnitecompanion.domain.LibraryStats
-import dev.knour.playnitecompanion.domain.SortOrder
+import dev.knour.playnitecompanion.domain.SortDirection
+import dev.knour.playnitecompanion.domain.SortField
 import dev.knour.playnitecompanion.domain.activeFilterCount
 import dev.knour.playnitecompanion.domain.formatPlaytime
 import dev.knour.playnitecompanion.domain.hasActiveFilters
@@ -117,6 +118,7 @@ internal fun LibraryFilterToolbar(
     filter: LibraryFilter,
     gridView: Boolean,
     onOpenFilters: () -> Unit,
+    onOpenSort: () -> Unit,
     onToggleViewMode: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -131,21 +133,21 @@ internal fun LibraryFilterToolbar(
         FilledTonalButton(
             onClick = onOpenFilters,
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_filter_list),
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
             )
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(6.dp))
             Text(
                 text = stringResource(R.string.library_filters),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (activeCount > 0) {
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(6.dp))
                 Surface(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.primary,
@@ -153,12 +155,29 @@ internal fun LibraryFilterToolbar(
                 ) {
                     Text(
                         text = activeCount.toString(),
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                     )
                 }
             }
+        }
+        FilledTonalButton(
+            onClick = onOpenSort,
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_sort),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = stringResource(R.string.lf_sort_button),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         TextButton(onClick = onToggleViewMode) {
             Text(
@@ -176,20 +195,17 @@ internal fun LibraryFilterToolbar(
 internal fun LibraryFilterSheet(
     filter: LibraryFilter,
     availableSources: List<String>,
-    availablePlatforms: List<String>,
     availableGenres: List<String>,
     availableTags: List<String>,
     resultCount: Int,
     onDismiss: () -> Unit,
     onSourceToggle: (String) -> Unit,
-    onPlatformToggle: (String) -> Unit,
     onGenreToggle: (String) -> Unit,
     onTagToggle: (String) -> Unit,
     onInstalledOnlyChange: (Boolean) -> Unit,
     onPlayedOnlyChange: (Boolean) -> Unit,
     onUnplayedOnlyChange: (Boolean) -> Unit,
     onFavoritesOnlyChange: (Boolean) -> Unit,
-    onSortChange: (SortOrder) -> Unit,
     onClearFilters: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -270,14 +286,6 @@ internal fun LibraryFilterSheet(
                         onToggle = onSourceToggle,
                     )
                 }
-                if (availablePlatforms.isNotEmpty()) {
-                    FilterOptionSection(
-                        title = stringResource(R.string.library_filter_platform),
-                        options = availablePlatforms,
-                        selected = filter.platforms,
-                        onToggle = onPlatformToggle,
-                    )
-                }
                 if (availableGenres.isNotEmpty()) {
                     FilterOptionSection(
                         title = stringResource(R.string.lf_filter_genre),
@@ -294,19 +302,98 @@ internal fun LibraryFilterSheet(
                         onToggle = onTagToggle,
                     )
                 }
-                FilterSectionTitle(stringResource(R.string.lf_filter_sort_by))
+            }
+            Spacer(Modifier.height(16.dp))
+            Button(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp),
+            ) {
+                Text(
+                    text = pluralStringResource(
+                        R.plurals.lf_filter_show_count,
+                        resultCount,
+                        resultCount,
+                    ),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun LibrarySortSheet(
+    filter: LibraryFilter,
+    resultCount: Int,
+    onDismiss: () -> Unit,
+    onSortFieldChange: (SortField) -> Unit,
+    onSortDirectionChange: (SortDirection) -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val fieldLabel = sortFieldLabel(filter.sortField)
+    val directionLabel = sortDirectionLabel(filter.sortDirection)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.lf_sort_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = "$fieldLabel · $directionLabel",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(16.dp))
+            Column(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                FilterSectionTitle(stringResource(R.string.lf_sort_by))
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
-                    SortOrder.entries.forEach { sort ->
+                    SortField.entries.forEach { field ->
                         FilterOptionChip(
-                            label = sortOrderLabel(sort),
-                            selected = filter.sort == sort,
-                            onClick = { onSortChange(sort) },
+                            label = sortFieldLabel(field),
+                            selected = filter.sortField == field,
+                            onClick = { onSortFieldChange(field) },
                         )
                     }
                 }
+                FilterSectionTitle(stringResource(R.string.lf_sort_direction))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                ) {
+                    FilterOptionChip(
+                        label = stringResource(R.string.lf_sort_ascending),
+                        selected = filter.sortDirection == SortDirection.ASCENDING,
+                        onClick = { onSortDirectionChange(SortDirection.ASCENDING) },
+                    )
+                    FilterOptionChip(
+                        label = stringResource(R.string.lf_sort_descending),
+                        selected = filter.sortDirection == SortDirection.DESCENDING,
+                        onClick = { onSortDirectionChange(SortDirection.DESCENDING) },
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = sortDirectionHint(filter.sortField, filter.sortDirection),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             Spacer(Modifier.height(16.dp))
             Button(
@@ -902,12 +989,41 @@ private fun FavoriteIconButton(
 }
 
 @Composable
-private fun sortOrderLabel(sort: SortOrder): String = stringResource(
-    when (sort) {
-        SortOrder.NAME_ASC -> R.string.sort_name_asc
-        SortOrder.PLAYTIME_DESC -> R.string.sort_most_played
-        SortOrder.RECENTLY_PLAYED_DESC -> R.string.lf_sort_recently_played
-        SortOrder.SOURCE_ASC -> R.string.sort_source
+private fun sortFieldLabel(field: SortField): String = stringResource(
+    when (field) {
+        SortField.NAME -> R.string.sort_name_asc
+        SortField.PLAYTIME -> R.string.sort_most_played
+        SortField.RECENTLY_PLAYED -> R.string.sort_recently_played
+        SortField.RECENTLY_ADDED -> R.string.sort_recently_added
+        SortField.RELEASE_DATE -> R.string.sort_release_date
+        SortField.CRITIC_SCORE -> R.string.sort_critic_score
+        SortField.COMMUNITY_SCORE -> R.string.sort_community_score
+        SortField.USER_SCORE -> R.string.sort_user_score
+        SortField.HLTB -> R.string.sort_hltb
+        SortField.SOURCE -> R.string.sort_source
+    },
+)
+
+@Composable
+private fun sortDirectionLabel(direction: SortDirection): String = stringResource(
+    when (direction) {
+        SortDirection.ASCENDING -> R.string.lf_sort_ascending
+        SortDirection.DESCENDING -> R.string.lf_sort_descending
+    },
+)
+
+@Composable
+private fun sortDirectionHint(field: SortField, direction: SortDirection): String = stringResource(
+    when (field) {
+        SortField.NAME -> if (direction == SortDirection.ASCENDING) R.string.lf_sort_hint_name_asc else R.string.lf_sort_hint_name_desc
+        SortField.PLAYTIME -> if (direction == SortDirection.ASCENDING) R.string.lf_sort_hint_playtime_asc else R.string.lf_sort_hint_playtime_desc
+        SortField.RECENTLY_PLAYED -> if (direction == SortDirection.ASCENDING) R.string.lf_sort_hint_recently_played_asc else R.string.lf_sort_hint_recently_played_desc
+        SortField.RECENTLY_ADDED -> if (direction == SortDirection.ASCENDING) R.string.lf_sort_hint_recently_added_asc else R.string.lf_sort_hint_recently_added_desc
+        SortField.RELEASE_DATE -> if (direction == SortDirection.ASCENDING) R.string.lf_sort_hint_release_date_asc else R.string.lf_sort_hint_release_date_desc
+        SortField.CRITIC_SCORE, SortField.COMMUNITY_SCORE, SortField.USER_SCORE ->
+            if (direction == SortDirection.ASCENDING) R.string.lf_sort_hint_score_asc else R.string.lf_sort_hint_score_desc
+        SortField.HLTB -> if (direction == SortDirection.ASCENDING) R.string.lf_sort_hint_hltb_asc else R.string.lf_sort_hint_hltb_desc
+        SortField.SOURCE -> if (direction == SortDirection.ASCENDING) R.string.lf_sort_hint_name_asc else R.string.lf_sort_hint_name_desc
     },
 )
 

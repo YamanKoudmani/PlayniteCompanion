@@ -29,8 +29,15 @@
     <string name="library_cover_fallback_letter">?</string>
 
     <!-- Sort order labels -->
-    <string name="sort_name_asc">Name (A-Z)</string>
-    <string name="sort_most_played">Highest playtime</string>
+    <string name="sort_name_asc">Name</string>
+    <string name="sort_most_played">Playtime</string>
+    <string name="sort_recently_played">Recently played</string>
+    <string name="sort_recently_added">Recently added</string>
+    <string name="sort_release_date">Release date</string>
+    <string name="sort_critic_score">Critic score</string>
+    <string name="sort_community_score">Community score</string>
+    <string name="sort_user_score">User score</string>
+    <string name="sort_hltb">HowLongToBeat</string>
     <string name="sort_source">Source</string>
 
     <!-- Game detail -->

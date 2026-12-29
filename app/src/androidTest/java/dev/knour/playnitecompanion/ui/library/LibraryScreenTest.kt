@@ -15,7 +15,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.knour.playnitecompanion.data.model.Game
 import dev.knour.playnitecompanion.data.model.Platform
 import dev.knour.playnitecompanion.data.model.Source
-import dev.knour.playnitecompanion.domain.SortOrder
+import dev.knour.playnitecompanion.domain.SortDirection
+import dev.knour.playnitecompanion.domain.SortField
 import dev.knour.playnitecompanion.domain.libraryStats
 import dev.knour.playnitecompanion.ui.LibraryUiState
 import dev.knour.playnitecompanion.ui.theme.PlayniteCompanionTheme
@@ -67,14 +68,14 @@ class LibraryScreenTest {
         onOpenGame: (String) -> Unit = { _ -> },
         onQueryChange: (String) -> Unit = { _ -> },
         onSourceToggle: (String) -> Unit = { _ -> },
-        onPlatformToggle: (String) -> Unit = { _ -> },
         onGenreToggle: (String) -> Unit = { _ -> },
         onTagToggle: (String) -> Unit = { _ -> },
         onInstalledOnlyChange: (Boolean) -> Unit = { _ -> },
         onPlayedOnlyChange: (Boolean) -> Unit = { _ -> },
     onUnplayedOnlyChange: (Boolean) -> Unit = { _ -> },
         onFavoritesOnlyChange: (Boolean) -> Unit = { _ -> },
-        onSortChange: (SortOrder) -> Unit = { _ -> },
+        onSortFieldChange: (SortField) -> Unit = { _ -> },
+        onSortDirectionChange: (SortDirection) -> Unit = { _ -> },
         onToggleViewMode: () -> Unit = {},
         onToggleFavorite: (String) -> Unit = { _ -> },
         onClearFilters: () -> Unit = {},
@@ -93,14 +94,14 @@ class LibraryScreenTest {
                     onOpenGame = onOpenGame,
                     onQueryChange = onQueryChange,
                     onSourceToggle = onSourceToggle,
-                    onPlatformToggle = onPlatformToggle,
                     onGenreToggle = onGenreToggle,
                     onTagToggle = onTagToggle,
                     onInstalledOnlyChange = onInstalledOnlyChange,
                     onPlayedOnlyChange = onPlayedOnlyChange,
         onUnplayedOnlyChange = onUnplayedOnlyChange,
                     onFavoritesOnlyChange = onFavoritesOnlyChange,
-                    onSortChange = onSortChange,
+                    onSortFieldChange = onSortFieldChange,
+                    onSortDirectionChange = onSortDirectionChange,
                     onToggleViewMode = onToggleViewMode,
                     onToggleFavorite = onToggleFavorite,
                     onClearFilters = onClearFilters,
@@ -179,10 +180,9 @@ class LibraryScreenTest {
     }
 
     @Test
-    fun filterMenu_allowsSelectingMultipleSourcesAndSortOrder() {
+    fun filterMenu_allowsSelectingMultipleSources() {
         val game = sampleGame()
         val toggledSources = mutableListOf<String>()
-        var selectedSort: SortOrder? = null
         setLibraryContent(
             state = libraryState(
                 isLoading = false,
@@ -193,15 +193,36 @@ class LibraryScreenTest {
                 availableGenres = listOf("Action", "RPG"),
             ),
             onSourceToggle = { toggledSources.add(it) },
-            onSortChange = { selectedSort = it },
         )
 
         composeRule.onNodeWithText("Filters").performClick()
+        composeRule.onNodeWithText("Filter library").assertIsDisplayed()
         composeRule.onAllNodesWithText("Steam").onFirst().performScrollTo().performClick()
         composeRule.onNodeWithText("Epic").performScrollTo().performClick()
         assertEquals(listOf("Steam", "Epic"), toggledSources)
-        composeRule.onNodeWithText("Highest playtime").performScrollTo().performClick()
-        assertEquals(SortOrder.PLAYTIME_DESC, selectedSort)
+    }
+
+    @Test
+    fun sortMenu_allowsSelectingFieldAndDirection() {
+        val game = sampleGame()
+        var selectedField: SortField? = null
+        var selectedDirection: SortDirection? = null
+        setLibraryContent(
+            state = libraryState(
+                isLoading = false,
+                games = listOf(game),
+                filteredGames = listOf(game),
+            ),
+            onSortFieldChange = { selectedField = it },
+            onSortDirectionChange = { selectedDirection = it },
+        )
+
+        composeRule.onNodeWithText("Sort").performClick()
+        composeRule.onNodeWithText("Sort library").assertIsDisplayed()
+        composeRule.onNodeWithText("HowLongToBeat").performScrollTo().performClick()
+        composeRule.onNodeWithText("Descending").performScrollTo().performClick()
+        assertEquals(SortField.HLTB, selectedField)
+        assertEquals(SortDirection.DESCENDING, selectedDirection)
     }
 
     @Test

@@ -17,7 +17,7 @@ The Windows installer embeds the bridge payload. Run it on the PC that has Playn
 - Guided, swipeable first-run setup wizard with four visual pages: welcome, a clear bridge installation page that explicitly says the setup steps must be done on the Windows computer rather than the phone, automatic PC discovery with manual fallback, and pairing. Primary action buttons are large branded gradient buttons. The bridge page includes clickable **Download Playnite** and **Open GitHub bridge page** links plus a copyable repository address, and an annotated screenshot of Playnite's top bar showing the phone button to tap for the pairing code.
 - LAN auto-discovery of the PC via UDP broadcast, with manual address entry as a fallback.
 - Easy pairing: enter the current 6-digit code shown in Playnite and the app stores a persistent access token.
-- Library browsing as an adaptive cover grid or detailed list with search. A single **Filters** button opens a scrollable filter menu with multi-select chips for Source, Platform, Genre, and Tag (any value within a category matches), plus Installed, Favorites, and Played/Unplayed toggles and sorting by Name, Highest playtime, Recently played, or Source. The button shows a badge with the active selection count, and the menu previews how many games match.
+- Library browsing as an adaptive cover grid or detailed list with search. Two buttons sit beside each other: **Filters** opens a scrollable filter menu with multi-select Source, Genre, and Tag chips plus Installed, Favorites, and Played/Unplayed toggles, while **Sort** opens a separate sort menu with Name, Playtime, Recently played, Recently added, Release date, Critic score, Community score, User score, HowLongToBeat, and Source plus an Ascending/Descending direction control. The Filters button shows an active selection badge, and both menus preview the matching game count. Platform filtering was removed from the menu because this library is PC-only.
 - Rich game detail screen with description, genres, tags, developers, publishers, release date, critic/community/user scores, store links, playtime, installed state, install directory, and game ID.
 - Remote action from the detail screen: Play on PC. It is enabled only when Playnite reports the game as installed; uninstalled games show a short hint to install the game in Playnite or the game launcher first. Remote install was intentionally removed from the app.
 - Wake-on-LAN: the PC MAC address is saved during pairing. If the PC is asleep, the Play action and the offline error screen can wake it, wait for the bridge, and continue.
@@ -27,6 +27,7 @@ The Windows installer embeds the bridge payload. Run it on the PC that has Playn
 - Persistent offline cover cache: cover images are stored in a 1 GB Coil disk cache that ignores HTTP expiry, and the bridge serves lightweight resized covers (360px grid, 720px detail) so browsed images keep working when the PC is off.
 - Automatic artwork fallback: when Playnite has no local cover, background, or artwork for a game, the bridge searches Steam's public store by title (handling punctuation, apostrophes, edition suffixes, and compact names), downloads a portrait cover into the game's Playnite files folder, and serves it through the normal resized cover endpoint. Unmatched entries keep the app's letter placeholder.
 - Playtime accuracy: for Steam games, Playnite's Steam web playtime is authoritative when present. The bridge falls back to the currently active Steam profile's `localconfig.vdf` only when Playnite reports 0, so family-shared or offline games still show hours without inflating totals from other Steam accounts on the same PC. Steam `LastPlayed` timestamps are merged into `LastActivity` for the Recently played sort.
+- HowLongToBeat sorting: the bridge stores matched main-story times in `hltb-cache.json` under its plugin user-data folder and exposes them as `HltbSeconds` in `/games`. Missing titles are matched through HowLongToBeat's public search by a rate-limited background worker. Games without a confident match sort last in both directions.
 - Settings screen with connection status, health test, pairing info, PC MAC address, re-pair/change server, and disconnect.
 - Favorites, view mode, server details, token, MAC address, and onboarding state persist locally.
 - All UI text lives in Android string resources and layouts constrain content width on tablets and landscape screens.
@@ -55,7 +56,7 @@ From the project root on Windows:
 .\gradlew.bat :app:lintDebug
 ```
 
-The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. The JVM suite has 119 tests covering the data layer, per-server cache, URL handling, Ktor API client behavior, auth headers, pairing, health, detail parsing, discovery parsing, Wake-on-LAN packets, multi-select filtering, sorting, statistics, and playtime formatting. There are 17 instrumented Compose UI tests under `app/src/androidTest`; they run on a connected device or emulator with `./gradlew :app:connectedDebugAndroidTest`.
+The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. The JVM suite has 125 tests covering the data layer, per-server cache, URL handling, Ktor API client behavior, auth headers, pairing, health, detail parsing, discovery parsing, Wake-on-LAN packets, multi-select filtering, all sort fields and directions, statistics, and playtime formatting. There are 18 instrumented Compose UI tests under `app/src/androidTest`; they run on a connected device or emulator with `./gradlew :app:connectedDebugAndroidTest`.
 
 A GitHub Actions workflow at `.github/workflows/android.yml` runs unit tests, lint, and the debug build on pushes and pull requests once the repository is hosted on GitHub.
 
@@ -101,7 +102,7 @@ Returns `{"Name","Version","Port","MacAddress"}` for the paired server.
 
 ### `GET /games` (auth)
 
-Returns an array of library summaries. Each entry includes `Id`, `Name`, `Source`, `Platforms`, `Playtime` (effective seconds; Playnite's Steam web playtime when present, otherwise the active Steam profile's local playtime when Playnite reports 0), `LastActivity` (epoch milliseconds, merging Steam `LastPlayed` when available), `InstallDirectory`, `IsInstalled` (authoritative Playnite install state), `Genres`, and `Tags`. `Source.Name` is resolved by the bridge from Playnite's library plugin when Playnite's own `Game.Source` is blank, so values show store names such as Steam, Epic, GOG, EA app, Battle.net, and Steam Family Sharing. Platform and genre lists are serialized as explicit DTOs without reference artifacts.
+Returns an array of library summaries. Each entry includes `Id`, `Name`, `Source`, `Platforms`, `Playtime` (effective seconds; Playnite's Steam web playtime when present, otherwise the active Steam profile's local playtime when Playnite reports 0), `LastActivity` (epoch milliseconds, merging Steam `LastPlayed` when available), `Added` (epoch milliseconds), `ReleaseDate {Year,Month,Day}`, `CriticScore`, `CommunityScore`, `UserScore`, `HltbSeconds` (HowLongToBeat main-story seconds when matched), `InstallDirectory`, `IsInstalled` (authoritative Playnite install state), `Genres`, and `Tags`. `Source.Name` is resolved by the bridge from Playnite's library plugin when Playnite's own `Game.Source` is blank, so values show store names such as Steam, Epic, GOG, EA app, Battle.net, and Steam Family Sharing. Platform and genre lists are serialized as explicit DTOs without reference artifacts.
 
 ### `GET /games/{id}` (auth)
 
@@ -169,7 +170,7 @@ The app uses a single-activity Compose setup with manual dependency injection th
 | `data/cache/GamesCache.kt` | Per-server atomic JSON snapshots with legacy fallback |
 | `data/GameRepository.kt` | Combines remote fetches, details, pairing, actions, health with cache fallback |
 | `data/settings/` | DataStore-backed server, token, MAC, onboarding, view mode, and favorites |
-| `domain/LibraryFilters.kt` | Pure filtering by search, multi-select source/platform/genre/tag, installed, played/unplayed, favorites plus sorting by name, highest playtime, recently played, or source |
+| `domain/LibraryFilters.kt` | Pure filtering by search, multi-select source/genre/tag, installed, played/unplayed, favorites plus configurable sort field and ascending/descending direction |
 | `domain/LibraryStats.kt` | Pure aggregate statistics |
 | `ui/LibraryUiState.kt`, `LibraryViewModel.kt` | Unidirectional state, onboarding/pairing state, detail loading, action states, auto-retry, Wake-on-LAN flow |
 | `ui/PlayniteApp.kt` | Navigation between setup, library, detail, statistics, and settings |
@@ -178,11 +179,11 @@ The app uses a single-activity Compose setup with manual dependency injection th
 | `res/drawable/ic_logo_mark.xml`, `ic_launcher_foreground.xml`, `ic_launcher_background.xml` | Custom vector brand mark and adaptive launcher icon |
 | `installer/`, `dist/` | One-click Playnite Companion Bridge setup executable and `.pext` package |
 | `ui/settings/SettingsScreen.kt` | Connection status, health test, pairing info, change server, disconnect |
-| `ui/library/` | Library screen, search, filters, Wake PC error recovery, grid/list layouts |
+| `ui/library/` | Library screen, search, separate Filters and Sort menu sheets, Wake PC error recovery, grid/list layouts |
 | `ui/detail/GameDetailScreen.kt` | Rich detail view with gated Play on PC action |
 | `ui/stats/StatsScreen.kt` | Library statistics and most-played breakdown |
 | `res/values/strings*.xml` | All UI strings and plurals across screens |
-| `src/test/`, `src/androidTest/` | 119 JVM unit tests and 17 instrumented Compose UI tests |
+| `src/test/`, `src/androidTest/` | 125 JVM unit tests and 18 instrumented Compose UI tests |
 | `.github/workflows/android.yml` | CI for unit tests, lint, and debug build |
 
 ### State flow
@@ -204,7 +205,7 @@ Implemented in this pass:
 4. UDP broadcast auto-discovery with manual fallback.
 5. Enriched game details from `/games/{id}` with description, genres, tags, companies, release date, scores, and links.
 6. Fixed empty source data by deriving store names from Playnite library plugins.
-7. Steam-style filter menu: a single **Filters** button opens multi-select source, platform, genre, and tag chips together with Installed, Favorites, Played/Unplayed toggles and sorting by Name, Highest playtime, Recently played, or Source.
+7. Separate Filters and Sort menus: Filters provides multi-select source, genre, and tag chips plus Installed, Favorites, and Played/Unplayed toggles. Sort provides Name, Playtime, Recently played, Recently added, Release date, Critic/Community/User score, HowLongToBeat, and Source with Ascending/Descending direction control.
 8. Token authentication with a per-launch pairing code and in-app pairing flow.
 9. Automatic retry with exponential backoff and clear auth/network error messages; remote actions recover via Wake-on-LAN.
 10. Added `/health` and switched connection tests and wake polling to it.
